@@ -111,7 +111,7 @@
 "routines.field.reps" = "回数";
 "routines.summary_format" = "%ldセット · %ld回 · %@ · %@";
 
-"pro.locked.message" = "1日16セット";
+"pro.locked.message" = "セット間の休憩は1日16回";
 /* Dead keys removed: pro.locked.progress.title, pro.locked.routines.title, pro.locked.settings.title, pro.locked.unlock (tabs are no longer locked) */
 
 "routines.apply" = "トレーニングに適用";
@@ -352,3 +352,22 @@
 "progress.summary.most_repeated" = "最も繰り返したルーティン";
 "progress.summary.top_classification" = "主な分類";
 "progress.title" = "進捗";
+"paywall.rest_limit.title" = "1日の回数制限なしでトレーニング";
+"paywall.rest_limit.subtitle" = "セット間の休憩を1日16回に制限されることなく、トレーニングを続けられます。";
+"paywall.rest_limit.benefit" = "セット間の休憩を回数制限なしで開始できます。";
+"paywall.cta.paid" = "登録する";
+"paywall.cta.trial" = "無料トライアルを開始";
+"paywall.terms.paid" = "%2$@ごとに%1$@。解約しない限り自動更新されます。";
+"paywall.terms.trial" = "%1$@無料。その後は%3$@ごとに%2$@。解約しない限り自動更新されます。";
+"paywall.savings.format" = "%@お得";
+"paywall.catalog.partial" = "一部のプランは現在利用できません。";
+"paywall.catalog.unavailable" = "現在利用できるサブスクリプションプランがありません。";
+"paywall.catalog.connection_error" = "プランを読み込めませんでした。接続を確認して再試行してください。";
+"paywall.catalog.retry" = "再試行";
+"paywall.checkout.purchasing" = "購入処理中…";
+"paywall.checkout.pending" = "購入は承認待ちです。承認されると利用状況が更新されます。";
+"paywall.checkout.confirmed" = "購入が確認されました。";
+"paywall.checkout.failed" = "購入を完了できませんでした。もう一度お試しください。";
+"paywall.restore.failed" = "購入を復元できませんでした。もう一度お試しください。";
+"paywall.restore.active" = "Proサブスクリプションは有効です。";
+"paywall.restore.not_confirmed" = "購入を確認しましたが、有効なProサブスクリプションは確認できませんでした。";

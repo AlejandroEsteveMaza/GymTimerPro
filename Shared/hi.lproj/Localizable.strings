@@ -111,7 +111,7 @@
 "routines.field.reps" = "रेप्स";
 "routines.summary_format" = "%ld सेट · %ld रेप्स · %@ · %@";
 
-"pro.locked.message" = "प्रतिदिन 16 सेट";
+"pro.locked.message" = "सेट के बीच रोज़ 16 बार आराम";
 /* Dead keys removed: pro.locked.progress.title, pro.locked.routines.title, pro.locked.settings.title, pro.locked.unlock (tabs are no longer locked) */
 
 "routines.apply" = "ट्रेनिंग पर लागू करें";
@@ -352,3 +352,22 @@
 "progress.summary.most_repeated" = "सबसे अधिक दोहराई गई रूटीन";
 "progress.summary.top_classification" = "शीर्ष वर्गीकरण";
 "progress.title" = "प्रगति";
+"paywall.rest_limit.title" = "रोज़ की सीमा के बिना ट्रेनिंग करें";
+"paywall.rest_limit.subtitle" = "सेट के बीच रोज़ 16 बार आराम करने की सीमा के बिना ट्रेनिंग जारी रखें।";
+"paywall.rest_limit.benefit" = "सेट के बीच जितनी बार चाहें आराम शुरू करें।";
+"paywall.cta.paid" = "सदस्यता लें";
+"paywall.cta.trial" = "मुफ़्त ट्रायल शुरू करें";
+"paywall.terms.paid" = "हर %2$@ में %1$@। रद्द न करने पर सदस्यता अपने आप नवीनीकृत होगी।";
+"paywall.terms.trial" = "%1$@ मुफ़्त, उसके बाद हर %3$@ में %2$@। रद्द न करने पर सदस्यता अपने आप नवीनीकृत होगी।";
+"paywall.savings.format" = "%@ बचाएँ";
+"paywall.catalog.partial" = "कुछ प्लान अस्थायी रूप से उपलब्ध नहीं हैं।";
+"paywall.catalog.unavailable" = "अभी कोई सदस्यता प्लान उपलब्ध नहीं है।";
+"paywall.catalog.connection_error" = "प्लान लोड नहीं हो सके। अपना कनेक्शन जाँचें और फिर कोशिश करें।";
+"paywall.catalog.retry" = "फिर कोशिश करें";
+"paywall.checkout.purchasing" = "खरीद जारी है…";
+"paywall.checkout.pending" = "खरीद मंज़ूरी के इंतज़ार में है। मंज़ूरी मिलने पर ऐक्सेस अपडेट होगा।";
+"paywall.checkout.confirmed" = "खरीद की पुष्टि हो गई।";
+"paywall.checkout.failed" = "खरीद पूरी नहीं हो सकी। फिर कोशिश करें।";
+"paywall.restore.failed" = "खरीदारी बहाल नहीं हो सकी। फिर कोशिश करें।";
+"paywall.restore.active" = "आपकी Pro सदस्यता सक्रिय है।";
+"paywall.restore.not_confirmed" = "खरीदारी की जाँच हुई, लेकिन सक्रिय Pro सदस्यता की पुष्टि नहीं हुई।";

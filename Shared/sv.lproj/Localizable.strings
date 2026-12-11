@@ -111,7 +111,7 @@
 "routines.field.reps" = "Repetitioner";
 "routines.summary_format" = "%ld set · %ld reps · %@ · %@";
 
-"pro.locked.message" = "16 set per dag";
+"pro.locked.message" = "16 vilopauser mellan set per dag";
 /* Dead keys removed: pro.locked.progress.title, pro.locked.routines.title, pro.locked.settings.title, pro.locked.unlock (tabs are no longer locked) */
 
 "routines.apply" = "Använd i träning";
@@ -352,3 +352,22 @@
 "progress.summary.most_repeated" = "Mest upprepade rutin";
 "progress.summary.top_classification" = "Toppklassificering";
 "progress.title" = "Framsteg";
+"paywall.rest_limit.title" = "Träna utan daglig gräns";
+"paywall.rest_limit.subtitle" = "Träna vidare utan den dagliga gränsen på 16 vilopauser mellan set.";
+"paywall.rest_limit.benefit" = "Starta obegränsat med vilopauser mellan set.";
+"paywall.cta.paid" = "Prenumerera";
+"paywall.cta.trial" = "Starta gratis provperiod";
+"paywall.terms.paid" = "%1$@ per %2$@. Förnyas automatiskt om du inte säger upp prenumerationen.";
+"paywall.terms.trial" = "%1$@ gratis, sedan %2$@ per %3$@. Förnyas automatiskt om du inte säger upp prenumerationen.";
+"paywall.savings.format" = "Spara %@";
+"paywall.catalog.partial" = "Vissa prenumerationer är tillfälligt otillgängliga.";
+"paywall.catalog.unavailable" = "Det finns inga tillgängliga prenumerationer just nu.";
+"paywall.catalog.connection_error" = "Det gick inte att läsa in prenumerationerna. Kontrollera anslutningen och försök igen.";
+"paywall.catalog.retry" = "Försök igen";
+"paywall.checkout.purchasing" = "Köp pågår …";
+"paywall.checkout.pending" = "Köpet väntar på godkännande. Åtkomsten uppdateras efter godkännande.";
+"paywall.checkout.confirmed" = "Köpet har bekräftats.";
+"paywall.checkout.failed" = "Köpet kunde inte slutföras. Försök igen.";
+"paywall.restore.failed" = "Köpen kunde inte återställas. Försök igen.";
+"paywall.restore.active" = "Din Pro-prenumeration är aktiv.";
+"paywall.restore.not_confirmed" = "Köpen har kontrollerats. Ingen aktiv Pro-prenumeration kunde bekräftas.";

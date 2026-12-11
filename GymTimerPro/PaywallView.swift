@@ -11,18 +11,32 @@ struct PaywallView: View {
     @EnvironmentObject private var purchaseManager: PurchaseManager
     @Environment(\.dismiss) private var dismiss
     @Environment(\.openURL) private var openURL
+    @Environment(\.purchase) private var purchaseAction
 
-    @State private var isProcessing = false
-    @State private var error: PurchaseManager.PurchaseError?
     @State private var selectedProductID: String?
-    @State private var infoMessage: String?
+    @State private var eligibilityGeneration = UUID()
+    @State private var eligibilityResult: EligibilityResult?
+    @State private var isRestoring = false
+    @State private var restoreMessage: String?
+
+    private struct EligibilityContext: Equatable {
+        let request: PaywallPricingPolicy.EligibilityRequest
+        let catalog: [Data]
+    }
+
+    private struct EligibilityResult {
+        let context: EligibilityContext
+        let isEligible: Bool
+    }
 
     private var shouldDismissWhenUserIsPro: Bool {
+        #if DEBUG
         let args = ProcessInfo.processInfo.arguments.map { $0.lowercased() }
         let isUITesting = args.contains("-ui_testing") || args.contains("ui-testing")
         if isUITesting, ProcessInfo.processInfo.environment["UITEST_KEEP_PAYWALL_VISIBLE_FOR_PRO"] == "1" {
             return false
         }
+        #endif
         return true
     }
 
@@ -46,12 +60,8 @@ struct PaywallView: View {
                 VStack(alignment: .leading, spacing: 20) {
                     headerSection
                     benefitsSection
-                    if let includeTitle = copy.includeSectionTitle, !copy.includeItems.isEmpty {
-                        includeSection(title: includeTitle, items: copy.includeItems)
-                    }
                     plansSection
                     ctaSection
-                    legalSection
                     linksSection
                 }
                 .padding(.horizontal, 20)
@@ -66,57 +76,39 @@ struct PaywallView: View {
                     } label: {
                         Image(systemName: "xmark")
                     }
-                    .disabled(isProcessing)
                     .accessibilityLabel(Text("common.cancel"))
+                    .accessibilityIdentifier("paywallCloseButton")
                 }
             }
         }
-        .interactiveDismissDisabled(isProcessing)
         .task {
-            await purchaseManager.refresh()
-            selectDefaultProductIfNeeded()
-            if purchaseManager.isPro && shouldDismissWhenUserIsPro {
-                dismiss()
-            }
+            await purchaseManager.loadProducts()
         }
-        .onChange(of: productIDsKey) { _, _ in
-            selectDefaultProductIfNeeded()
+        .task {
+            await purchaseManager.reconcileEntitlements()
+            dismissIfAlreadySubscribed()
         }
-        .onChange(of: purchaseManager.isPro) { _, isPro in
-            if isPro && shouldDismissWhenUserIsPro {
-                dismiss()
-            }
+        .task(id: eligibilityContext) { [context = eligibilityContext] in
+            await checkEligibility(for: context)
         }
-        .alert(
-            Text("paywall.error.title"),
-            isPresented: Binding(
-                get: { error != nil },
-                set: { if !$0 { error = nil } }
-            )
-        ) {
-            Button("common.ok") { error = nil }
-        } message: {
-            Text(error?.localizedDescription ?? L10n.tr("paywall.error.unknown"))
+        .onChange(of: purchaseManager.isPro) {
+            dismissIfAlreadySubscribed()
         }
         .alert(
             "paywall.info.title",
             isPresented: Binding(
-                get: { infoMessage != nil },
-                set: { if !$0 { infoMessage = nil } }
+                get: { restoreMessage != nil },
+                set: { if !$0 { restoreMessage = nil } }
             )
         ) {
-            Button("common.ok") { infoMessage = nil }
+            Button("common.ok") { restoreMessage = nil }
         } message: {
-            Text(infoMessage ?? "")
+            Text(restoreMessage ?? "")
         }
     }
 
-    private var copy: PaywallCopy {
-        PaywallCopy.make(entryPoint: entryPoint, infoLevel: infoLevel)
-    }
-
-    private var productIDsKey: String {
-        orderedProducts.map(\.id).joined(separator: "|")
+    private var copy: PaywallSubscriptionCopy {
+        PaywallSubscriptionCopy(infoLevel: infoLevel)
     }
 
     private var orderedProducts: [Product] {
@@ -131,6 +123,58 @@ struct PaywallView: View {
 
     private var monthlyProduct: Product? {
         orderedProducts.first(where: { planKind(for: $0) == .monthly })
+    }
+
+    private var selectedProduct: Product? {
+        if let selectedProductID, let selected = purchaseManager.proProductsByID[selectedProductID] {
+            return selected
+        }
+        return PaywallPlanDefaults.defaultProductID(
+            availableIDs: orderedProducts.map(\.id),
+            annualProductID: PurchaseManager.annualProductID
+        ).flatMap { purchaseManager.proProductsByID[$0] }
+    }
+
+    private var canUseCatalog: Bool {
+        switch purchaseManager.catalogState {
+        case .available, .partial: true
+        case .idle, .loading, .unavailable, .connectionError: false
+        }
+    }
+
+    private var isPurchasing: Bool {
+        if case .purchasing = purchaseManager.checkoutState { return true }
+        return false
+    }
+
+    private var blocksCheckout: Bool {
+        switch purchaseManager.checkoutState {
+        case .purchasing, .pending: true
+        case .idle, .cancelled, .confirmed, .failed: false
+        }
+    }
+
+    private var eligibilityContext: EligibilityContext? {
+        guard canUseCatalog, !blocksCheckout, !isRestoring, !purchaseManager.isPro,
+              let product = selectedProduct,
+              product.subscription?.introductoryOffer?.paymentMode == .freeTrial
+        else { return nil }
+        return EligibilityContext(
+            request: .init(generation: eligibilityGeneration, productID: product.id),
+            catalog: orderedProducts.map(\.jsonRepresentation)
+        )
+    }
+
+    private var trialPeriodText: String? {
+        let context = eligibilityContext
+        let result = eligibilityResult.flatMap { $0.context == context ? $0 : nil }
+        guard case let .trial(period) = PaywallPricingPolicy.checkout(
+            offer: selectedProduct.flatMap(pricingOffer),
+            request: context?.request,
+            response: result?.context.request,
+            eligible: result?.isEligible
+        ) else { return nil }
+        return formattedPeriod(period)
     }
 
     private var hasReachedDailyLimit: Bool {
@@ -149,12 +193,10 @@ struct PaywallView: View {
             Text(copy.title)
                 .font(.title2.bold())
                 .foregroundStyle(.primary)
-                .lineLimit(2)
 
             Text(copy.subtitle)
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
-                .lineLimit(2)
 
             if hasReachedDailyLimit {
                 Text(L10n.format("paywall.subtitle_limit_format", consumedToday, dailyLimit))
@@ -173,36 +215,12 @@ struct PaywallView: View {
     private var benefitsSection: some View {
         VStack(alignment: .leading, spacing: 10) {
             sectionTitle(copy.benefitsTitle)
-            ForEach(copy.bullets.prefix(3), id: \.self) { bullet in
-                HStack(alignment: .top, spacing: 10) {
-                    Image(systemName: "checkmark.circle.fill")
-                        .foregroundStyle(accentColor)
-                    Text(bullet)
-                        .font(.subheadline)
-                        .foregroundStyle(.primary)
-                }
-            }
-        }
-        .padding(16)
-        .background(
-            Color(uiColor: .secondarySystemBackground),
-            in: RoundedRectangle(cornerRadius: 20, style: .continuous)
-        )
-    }
-
-    private func includeSection(title: String, items: [String]) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            sectionTitle(title)
-            ForEach(items, id: \.self) { item in
-                HStack(alignment: .top, spacing: 10) {
-                    Image(systemName: "circle.fill")
-                        .font(.system(size: 6, weight: .semibold))
-                        .foregroundStyle(.secondary)
-                        .padding(.top, 7)
-                    Text(item)
-                        .font(.footnote)
-                        .foregroundStyle(.primary)
-                }
+            HStack(alignment: .top, spacing: 10) {
+                Image(systemName: "checkmark.circle.fill")
+                    .foregroundStyle(accentColor)
+                Text(copy.benefit)
+                    .font(.subheadline)
+                    .foregroundStyle(.primary)
             }
         }
         .padding(16)
@@ -215,11 +233,11 @@ struct PaywallView: View {
     private var plansSection: some View {
         VStack(alignment: .leading, spacing: 10) {
             sectionTitle(copy.plansTitle)
-            if let trialText = trialIncentiveText {
+            if let trialPeriodText {
                 HStack(spacing: 8) {
                     Image(systemName: "sparkles")
                         .foregroundStyle(accentColor)
-                    Text(trialText)
+                    Text(L10n.format("paywall.trial_incentive_format", trialPeriodText))
                         .font(.subheadline.weight(.bold))
                         .foregroundStyle(.primary)
                 }
@@ -228,12 +246,8 @@ struct PaywallView: View {
                 .padding(.vertical, 8)
                 .background(accentColor.opacity(0.12), in: Capsule())
             }
-            if orderedProducts.isEmpty {
-                Text("paywall.price.loading")
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                    .padding(12)
-            } else {
+            catalogStatus
+            if canUseCatalog {
                 ForEach(orderedProducts, id: \.id) { product in
                     planCard(product)
                 }
@@ -246,14 +260,56 @@ struct PaywallView: View {
         )
     }
 
+    @ViewBuilder
+    private var catalogStatus: some View {
+        switch purchaseManager.catalogState {
+        case .idle, .loading:
+            HStack {
+                ProgressView()
+                Text("paywall.price.loading")
+            }
+            .font(.subheadline)
+            .foregroundStyle(.secondary)
+            .padding(12)
+        case .available:
+            EmptyView()
+        case .partial:
+            catalogRecovery("paywall.catalog.partial")
+        case .unavailable:
+            catalogRecovery("paywall.catalog.unavailable")
+        case .connectionError:
+            catalogRecovery("paywall.catalog.connection_error")
+        }
+    }
+
+    private func catalogRecovery(_ message: LocalizedStringKey) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(message)
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+            Button("paywall.catalog.retry") {
+                invalidateEligibility()
+                Task { await purchaseManager.loadProducts(force: true) }
+            }
+            .tint(accentColor)
+            .disabled(isPurchasing || isRestoring)
+            .accessibilityIdentifier("paywallRetryButton")
+        }
+    }
+
     private func planCard(_ product: Product) -> some View {
-        let isSelected = selectedProductID == product.id
-        let isAnnual = planKind(for: product) == .yearly
-        let planLabel = isAnnual ? copy.annualLabel : copy.monthlyLabel
-        let badge = isAnnual ? copy.annualBadge : copy.monthlyBadge
+        let isSelected = selectedProduct?.id == product.id
+        let planLabel = switch planKind(for: product) {
+        case .yearly: copy.annualLabel
+        case .monthly: copy.monthlyLabel
+        case .other: product.displayName
+        }
+        let badge = product.id == annualProduct?.id ? annualSavingsBadge : nil
 
         return Button {
+            guard !isSelected else { return }
             selectedProductID = product.id
+            invalidateEligibility()
         } label: {
             VStack(alignment: .leading, spacing: 8) {
                 HStack(alignment: .top, spacing: 10) {
@@ -296,6 +352,7 @@ struct PaywallView: View {
             }
         }
         .buttonStyle(.plain)
+        .disabled(isPurchasing || isRestoring)
     }
 
     private var ctaSection: some View {
@@ -303,38 +360,82 @@ struct PaywallView: View {
             Button {
                 Task { await buy() }
             } label: {
-                Text(copy.ctaPrimary)
+                Text(LocalizedStringKey(trialPeriodText == nil ? "paywall.cta.paid" : "paywall.cta.trial"))
                     .font(.headline)
                     .frame(maxWidth: .infinity)
             }
             .buttonStyle(.borderedProminent)
             .buttonBorderShape(.roundedRectangle(radius: 14))
             .tint(accentColor)
-            .disabled(isProcessing || purchaseManager.isLoading || selectedProductID == nil)
+            .disabled(!canUseCatalog || blocksCheckout || isRestoring || purchaseManager.isPro || selectedBillingPeriod == nil)
+            .accessibilityIdentifier("paywallPurchaseButton")
 
-            if let secondary = copy.ctaSecondary {
-                Button(secondary) {
-                    handleSecondaryAction()
+            if canUseCatalog, let product = selectedProduct, let billingPeriod = selectedBillingPeriod {
+                if let trialPeriodText {
+                    billingTerms(
+                        L10n.format("paywall.terms.trial", trialPeriodText, product.displayPrice, billingPeriod),
+                        identifier: "paywallTrialTerms"
+                    )
+                } else {
+                    billingTerms(
+                        L10n.format("paywall.terms.paid", product.displayPrice, billingPeriod),
+                        identifier: "paywallPaidTerms"
+                    )
                 }
-                .buttonStyle(.plain)
-                .disabled(isProcessing)
             }
 
-            Text(copy.trustLine)
-                .font(.footnote)
-                .foregroundStyle(.secondary)
-                .multilineTextAlignment(.center)
-                .frame(maxWidth: .infinity)
+            checkoutStatus
+
+            if let secondary = copy.ctaSecondary {
+                Button(secondary) { dismiss() }
+                    .buttonStyle(.plain)
+            }
         }
     }
 
-    private var legalSection: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(copy.legalLine1)
-            Text(copy.legalLine2)
+    private func billingTerms(_ text: String, identifier: String) -> some View {
+        Text(text)
+            .font(.footnote)
+            .foregroundStyle(.secondary)
+            .multilineTextAlignment(.center)
+            .frame(maxWidth: .infinity)
+            .accessibilityIdentifier(identifier)
+    }
+
+    @ViewBuilder
+    private var checkoutStatus: some View {
+        switch purchaseManager.checkoutState {
+        case .idle:
+            EmptyView()
+        case .purchasing:
+            HStack {
+                ProgressView()
+                Text("paywall.checkout.purchasing")
+            }
+            .font(.footnote)
+        case .pending:
+            checkoutMessage("paywall.checkout.pending")
+                .accessibilityIdentifier("paywallPurchasePending")
+            Button("paywall.catalog.retry") {
+                Task { await purchaseManager.recoverPendingCheckout() }
+            }
+            .accessibilityIdentifier("paywallRecoverCheckoutButton")
+        case .cancelled:
+            checkoutMessage("paywall.error.user_cancelled")
+        case .confirmed where purchaseManager.isPro:
+            checkoutMessage("paywall.checkout.confirmed")
+        case .confirmed:
+            EmptyView()
+        case .failed:
+            checkoutMessage("paywall.checkout.failed")
         }
-        .font(.caption)
-        .foregroundStyle(.secondary)
+    }
+
+    private func checkoutMessage(_ message: LocalizedStringKey) -> some View {
+        Text(message)
+            .font(.footnote)
+            .foregroundStyle(.secondary)
+            .multilineTextAlignment(.center)
     }
 
     private var linksSection: some View {
@@ -343,14 +444,13 @@ struct PaywallView: View {
                 Task { await restore() }
             }
             .buttonStyle(.plain)
-            .disabled(isProcessing)
+            .disabled(isPurchasing || isRestoring)
 
-            if let manageURL {
+            if let manageURL = PaywallSubscriptionLinks.manage {
                 Button(L10n.tr("paywall.button.manage")) {
                     openURL(manageURL)
                 }
                 .buttonStyle(.plain)
-                .disabled(isProcessing)
             }
 
             HStack(spacing: 16) {
@@ -359,7 +459,6 @@ struct PaywallView: View {
                         openURL(termsURL)
                     }
                     .buttonStyle(.plain)
-                    .disabled(isProcessing)
                 }
 
                 if let privacyURL {
@@ -367,7 +466,6 @@ struct PaywallView: View {
                         openURL(privacyURL)
                     }
                     .buttonStyle(.plain)
-                    .disabled(isProcessing)
                 }
             }
         }
@@ -388,37 +486,44 @@ struct PaywallView: View {
         return URL(string: value ?? fallback)
     }
 
-    private var manageURL: URL? {
-        URL(string: "https://apps.apple.com/account/subscriptions")
+    private var selectedBillingPeriod: String? {
+        guard let period = selectedProduct?.subscription?.subscriptionPeriod,
+              let billingPeriod = pricingPeriod(period) else { return nil }
+        return formattedPeriod(billingPeriod)
     }
 
-    private var trialIncentiveText: String? {
-        let annualPeriod = trialPeriodIfFree(annualProduct?.subscription?.introductoryOffer)
-        let monthlyPeriod = trialPeriodIfFree(monthlyProduct?.subscription?.introductoryOffer)
+    private var annualSavingsBadge: String? {
+        guard let annual = annualProduct.flatMap(pricingPrice),
+              let monthly = monthlyProduct.flatMap(pricingPrice),
+              let percent = PaywallPricingPolicy.annualSavingsPercent(annual: annual, monthly: monthly)
+        else { return nil }
+        let fraction = Double(percent) / 100
+        let formatted = fraction.formatted(.percent.precision(.fractionLength(0)).locale(copyLocale))
+        return L10n.format("paywall.savings.format", formatted)
+    }
 
-        if let annualPeriod, let monthlyPeriod, isSamePeriod(annualPeriod, monthlyPeriod) {
-            return L10n.format("paywall.trial_incentive_format", periodText(for: annualPeriod))
+    private func pricingPrice(_ product: Product) -> PaywallPricingPolicy.Price? {
+        guard let subscriptionPeriod = product.subscription?.subscriptionPeriod,
+              let period = pricingPeriod(subscriptionPeriod) else { return nil }
+        return .init(amount: product.price, currency: product.priceFormatStyle.currencyCode, period: period)
+    }
+
+    private func pricingOffer(_ product: Product) -> PaywallPricingPolicy.Offer? {
+        guard let offer = product.subscription?.introductoryOffer,
+              let period = pricingPeriod(offer.period) else { return nil }
+        return .init(isFree: offer.paymentMode == .freeTrial, period: period, periodCount: offer.periodCount)
+    }
+
+    private func pricingPeriod(_ period: Product.SubscriptionPeriod) -> PaywallPricingPolicy.Period? {
+        let unit: PaywallPricingPolicy.Period.Unit
+        switch period.unit {
+        case .day: unit = .day
+        case .week: unit = .week
+        case .month: unit = .month
+        case .year: unit = .year
+        @unknown default: return nil
         }
-
-        if let period = annualPeriod ?? monthlyPeriod {
-            return L10n.format("paywall.trial_incentive_format", periodText(for: period))
-        }
-
-        return nil
-    }
-
-    private func trialPeriodIfFree(
-        _ offer: Product.SubscriptionOffer?
-    ) -> Product.SubscriptionPeriod? {
-        guard let offer, offer.paymentMode == .freeTrial else { return nil }
-        return offer.period
-    }
-
-    private func isSamePeriod(
-        _ lhs: Product.SubscriptionPeriod,
-        _ rhs: Product.SubscriptionPeriod
-    ) -> Bool {
-        lhs.unit == rhs.unit && lhs.value == rhs.value
+        return .init(value: period.value, unit: unit)
     }
 
     private func sectionTitle(_ title: String) -> some View {
@@ -428,52 +533,52 @@ struct PaywallView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    private func handleSecondaryAction() {
-        switch copy.ctaSecondaryAction {
-        case .dismiss:
-            dismiss()
+    private func dismissIfAlreadySubscribed() {
+        guard purchaseManager.isPro, !isRestoring, shouldDismissWhenUserIsPro else { return }
+        switch purchaseManager.checkoutState {
+        case .purchasing, .pending, .confirmed:
+            return
+        case .idle, .cancelled, .failed:
+            break
         }
+        dismiss()
+    }
+
+    private func invalidateEligibility() {
+        eligibilityGeneration = UUID()
+        eligibilityResult = nil
+    }
+
+    private func checkEligibility(for context: EligibilityContext?) async {
+        guard !Task.isCancelled, context == eligibilityContext else { return }
+        eligibilityResult = nil
+        guard let context,
+              let subscription = purchaseManager.proProductsByID[context.request.productID]?.subscription
+        else { return }
+        let isEligible = await subscription.isEligibleForIntroOffer
+        guard !Task.isCancelled, context == eligibilityContext else { return }
+        eligibilityResult = EligibilityResult(context: context, isEligible: isEligible)
     }
 
     private func buy() async {
-        isProcessing = true
-        defer { isProcessing = false }
-        do {
-            guard let selectedProductID else {
-                throw PurchaseManager.PurchaseError.productUnavailable
-            }
-            try await purchaseManager.purchase(productID: selectedProductID)
-        } catch let purchaseError as PurchaseManager.PurchaseError {
-            if purchaseError != .userCancelled {
-                error = purchaseError
-            }
-        } catch {
-            self.error = .unknown
+        guard canUseCatalog, !blocksCheckout, !isRestoring, !purchaseManager.isPro,
+              let product = selectedProduct, selectedBillingPeriod != nil else { return }
+        invalidateEligibility()
+        await purchaseManager.purchase(productID: product.id) { product in
+            try await purchaseAction(product)
         }
     }
 
     private func restore() async {
-        isProcessing = true
-        defer { isProcessing = false }
-        do {
-            try await purchaseManager.restorePurchases()
-            if !purchaseManager.isPro {
-                infoMessage = L10n.tr("paywall.restore.no_purchases")
-            }
-        } catch {
-            self.error = .unknown
-        }
-    }
-
-    private func selectDefaultProductIfNeeded() {
-        guard !orderedProducts.isEmpty else {
-            selectedProductID = nil
-            return
-        }
-
-        if selectedProductID == nil || purchaseManager.proProductsByID[selectedProductID ?? ""] == nil {
-            let availableIDs = orderedProducts.map(\.id)
-            selectedProductID = PaywallPlanDefaults.defaultProductID(availableIDs: availableIDs)
+        guard !isPurchasing, !isRestoring else { return }
+        isRestoring = true
+        invalidateEligibility()
+        let didSync = await purchaseManager.restorePurchases()
+        isRestoring = false
+        if didSync && purchaseManager.isPro && shouldDismissWhenUserIsPro {
+            dismiss()
+        } else {
+            restoreMessage = PaywallSubscriptionCopy.restoreMessage(didSync: didSync, isPro: purchaseManager.isPro)
         }
     }
 
@@ -516,59 +621,37 @@ struct PaywallView: View {
         guard let period = product.subscription?.subscriptionPeriod else {
             return L10n.tr("paywall.period.generic")
         }
-        if period.value == 1 {
-            return periodUnitText(for: period.unit)
-        }
-        return formattedPeriod(value: period.value, unit: period.unit)
-            ?? L10n.tr("paywall.period.generic")
+        guard let duration = pricingPeriod(period) else { return L10n.tr("paywall.period.generic") }
+        return formattedPeriod(duration) ?? L10n.tr("paywall.period.generic")
     }
 
-    private func periodText(for period: Product.SubscriptionPeriod) -> String {
-        formattedPeriod(value: period.value, unit: period.unit)
-            ?? L10n.tr("paywall.period.generic")
+    private var copyLocale: Locale {
+        Bundle.main.preferredLocalizations.first.map { Locale(identifier: $0) } ?? .current
     }
 
-    private func periodUnitText(for unit: Product.SubscriptionPeriod.Unit) -> String {
-        let formatted = formattedPeriod(value: 1, unit: unit) ?? L10n.tr("paywall.period.generic")
-        let localizedOne = NumberFormatter.localizedString(from: 1 as NSNumber, number: .none)
-        let trimmed = formatted.trimmingCharacters(in: .whitespacesAndNewlines)
-        if trimmed.hasPrefix(localizedOne) {
-            let withoutNumber = trimmed.dropFirst(localizedOne.count).trimmingCharacters(in: .whitespacesAndNewlines)
-            if !withoutNumber.isEmpty {
-                return String(withoutNumber)
-            }
-        }
-        let withoutDigits = trimmed.unicodeScalars.filter { !CharacterSet.decimalDigits.contains($0) }
-        let collapsed = String(String.UnicodeScalarView(withoutDigits)).trimmingCharacters(in: .whitespacesAndNewlines)
-        return collapsed.isEmpty ? formatted : collapsed
-    }
-
-    private func formattedPeriod(
-        value: Int,
-        unit: Product.SubscriptionPeriod.Unit
-    ) -> String? {
+    private func formattedPeriod(_ period: PaywallPricingPolicy.Period) -> String? {
         let formatter = DateComponentsFormatter()
         formatter.unitsStyle = .full
         formatter.maximumUnitCount = 1
         formatter.zeroFormattingBehavior = .dropAll
-        formatter.calendar = Calendar.current
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.locale = copyLocale
+        formatter.calendar = calendar
 
         var components = DateComponents()
-        switch unit {
+        switch period.unit {
         case .day:
-            components.day = value
+            components.day = period.value
             formatter.allowedUnits = [.day]
         case .week:
-            components.weekOfYear = value
+            components.weekOfYear = period.value
             formatter.allowedUnits = [.weekOfYear]
         case .month:
-            components.month = value
+            components.month = period.value
             formatter.allowedUnits = [.month]
         case .year:
-            components.year = value
+            components.year = period.value
             formatter.allowedUnits = [.year]
-        @unknown default:
-            return nil
         }
         return formatter.string(from: components)
     }

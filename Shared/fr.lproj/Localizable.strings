@@ -111,7 +111,7 @@
 "routines.field.reps" = "Répétitions";
 "routines.summary_format" = "%ld séries · %ld reps · %@ · %@";
 
-"pro.locked.message" = "16 séries par jour";
+"pro.locked.message" = "16 pauses entre les séries par jour";
 /* Dead keys removed: pro.locked.progress.title, pro.locked.routines.title, pro.locked.settings.title, pro.locked.unlock (tabs are no longer locked) */
 
 "routines.apply" = "Appliquer à l’entraînement";
@@ -352,3 +352,22 @@
 "progress.summary.most_repeated" = "Routine la plus répétée";
 "progress.summary.top_classification" = "Catégorie principale";
 "progress.title" = "Progression";
+"paywall.rest_limit.title" = "Entraînez-vous sans limite quotidienne";
+"paywall.rest_limit.subtitle" = "Continuez à vous entraîner sans la limite de 16 pauses entre les séries par jour.";
+"paywall.rest_limit.benefit" = "Un nombre illimité de pauses entre les séries.";
+"paywall.cta.paid" = "S’abonner";
+"paywall.cta.trial" = "Démarrer l’essai gratuit";
+"paywall.terms.paid" = "%1$@ tous les %2$@. Renouvellement automatique sauf résiliation.";
+"paywall.terms.trial" = "%1$@ gratuits, puis %2$@ tous les %3$@. Renouvellement automatique sauf résiliation.";
+"paywall.savings.format" = "Économisez %@";
+"paywall.catalog.partial" = "Certaines offres sont temporairement indisponibles.";
+"paywall.catalog.unavailable" = "Aucun abonnement n’est disponible pour le moment.";
+"paywall.catalog.connection_error" = "Impossible de charger les offres. Vérifiez votre connexion, puis réessayez.";
+"paywall.catalog.retry" = "Réessayer";
+"paywall.checkout.purchasing" = "Achat en cours…";
+"paywall.checkout.pending" = "Achat en attente. L’accès sera mis à jour après approbation.";
+"paywall.checkout.confirmed" = "Achat confirmé.";
+"paywall.checkout.failed" = "Impossible de finaliser l’achat. Réessayez.";
+"paywall.restore.failed" = "Impossible de restaurer les achats. Réessayez.";
+"paywall.restore.active" = "Votre abonnement Pro est actif.";
+"paywall.restore.not_confirmed" = "Achats vérifiés. Aucun abonnement Pro actif n’a été confirmé.";

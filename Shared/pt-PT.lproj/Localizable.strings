@@ -111,7 +111,7 @@
 "routines.field.reps" = "Repetições";
 "routines.summary_format" = "%ld séries · %ld reps · %@ · %@";
 
-"pro.locked.message" = "16 séries por dia";
+"pro.locked.message" = "16 descansos entre séries por dia";
 /* Dead keys removed: pro.locked.progress.title, pro.locked.routines.title, pro.locked.settings.title, pro.locked.unlock (tabs are no longer locked) */
 
 "routines.apply" = "Aplicar ao treino";
@@ -352,3 +352,22 @@
 "progress.summary.most_repeated" = "Rotina mais repetida";
 "progress.summary.top_classification" = "Classificação principal";
 "progress.title" = "Progresso";
+"paywall.rest_limit.title" = "Treina sem limites diários";
+"paywall.rest_limit.subtitle" = "Continua a treinar sem o limite diário de 16 descansos entre séries.";
+"paywall.rest_limit.benefit" = "Descansos ilimitados entre séries.";
+"paywall.cta.paid" = "Subscrever";
+"paywall.cta.trial" = "Iniciar teste gratuito";
+"paywall.terms.paid" = "%1$@ a cada %2$@. Renovação automática, exceto se cancelares.";
+"paywall.terms.trial" = "%1$@ grátis, depois %2$@ a cada %3$@. Renovação automática, exceto se cancelares.";
+"paywall.savings.format" = "Poupa %@";
+"paywall.catalog.partial" = "Alguns planos estão temporariamente indisponíveis.";
+"paywall.catalog.unavailable" = "De momento, não há planos de subscrição disponíveis.";
+"paywall.catalog.connection_error" = "Não foi possível carregar os planos. Verifica a ligação e tenta novamente.";
+"paywall.catalog.retry" = "Tentar novamente";
+"paywall.checkout.purchasing" = "Compra em curso…";
+"paywall.checkout.pending" = "Compra pendente. O acesso será atualizado após a aprovação.";
+"paywall.checkout.confirmed" = "Compra confirmada.";
+"paywall.checkout.failed" = "Não foi possível concluir a compra. Tenta novamente.";
+"paywall.restore.failed" = "Não foi possível restaurar as compras. Tenta novamente.";
+"paywall.restore.active" = "A tua subscrição Pro está ativa.";
+"paywall.restore.not_confirmed" = "Compras verificadas. Não foi confirmada nenhuma subscrição Pro ativa.";

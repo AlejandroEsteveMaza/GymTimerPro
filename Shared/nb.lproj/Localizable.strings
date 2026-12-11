@@ -111,7 +111,7 @@
 "routines.field.reps" = "Repetisjoner";
 "routines.summary_format" = "%ld sett · %ld reps · %@ · %@";
 
-"pro.locked.message" = "16 sett per dag";
+"pro.locked.message" = "16 pauser mellom sett per dag";
 /* Dead keys removed: pro.locked.progress.title, pro.locked.routines.title, pro.locked.settings.title, pro.locked.unlock (tabs are no longer locked) */
 
 "routines.apply" = "Bruk i trening";
@@ -352,3 +352,22 @@
 "progress.summary.most_repeated" = "Mest gjentatte rutine";
 "progress.summary.top_classification" = "Toppklassifisering";
 "progress.title" = "Fremgang";
+"paywall.rest_limit.title" = "Tren uten daglig grense";
+"paywall.rest_limit.subtitle" = "Tren videre uten den daglige grensen på 16 pauser mellom sett.";
+"paywall.rest_limit.benefit" = "Start ubegrenset med pauser mellom sett.";
+"paywall.cta.paid" = "Abonner";
+"paywall.cta.trial" = "Start gratis prøveperiode";
+"paywall.terms.paid" = "%1$@ per %2$@. Fornyes automatisk med mindre du sier opp.";
+"paywall.terms.trial" = "%1$@ gratis, deretter %2$@ per %3$@. Fornyes automatisk med mindre du sier opp.";
+"paywall.savings.format" = "Spar %@";
+"paywall.catalog.partial" = "Noen abonnementer er midlertidig utilgjengelige.";
+"paywall.catalog.unavailable" = "Ingen abonnementer er tilgjengelige akkurat nå.";
+"paywall.catalog.connection_error" = "Kunne ikke laste inn abonnementene. Sjekk tilkoblingen og prøv igjen.";
+"paywall.catalog.retry" = "Prøv igjen";
+"paywall.checkout.purchasing" = "Kjøp pågår …";
+"paywall.checkout.pending" = "Kjøpet venter på godkjenning. Tilgangen oppdateres etter godkjenning.";
+"paywall.checkout.confirmed" = "Kjøpet er bekreftet.";
+"paywall.checkout.failed" = "Kunne ikke fullføre kjøpet. Prøv igjen.";
+"paywall.restore.failed" = "Kunne ikke gjenopprette kjøp. Prøv igjen.";
+"paywall.restore.active" = "Pro-abonnementet ditt er aktivt.";
+"paywall.restore.not_confirmed" = "Kjøp kontrollert. Ingen aktive Pro-abonnementer ble bekreftet.";

@@ -111,7 +111,7 @@
 "routines.field.reps" = "Repeticiones";
 "routines.summary_format" = "%ld series · %ld reps · %@ · %@";
 
-"pro.locked.message" = "16 series al día";
+"pro.locked.message" = "16 descansos entre series al día";
 /* Dead keys removed: pro.locked.progress.title, pro.locked.routines.title, pro.locked.settings.title, pro.locked.unlock (tabs are no longer locked) */
 
 "routines.apply" = "Aplicar al entrenamiento";
@@ -360,3 +360,22 @@
 "alert_readiness.time_sensitive_disabled" = "Las notificaciones urgentes están desactivadas para esta app. Las alertas pueden no atravesar el modo No Molestar.";
 "alert_readiness.cta.open_settings" = "Ajustes";
 "tip.keep_app_open" = "Mantén la app abierta y el volumen del ringer subido para la mejor experiencia de alerta.";
+"paywall.rest_limit.title" = "Entrena sin límites diarios";
+"paywall.rest_limit.subtitle" = "Continúa tus entrenamientos sin el límite diario de 16 descansos entre series.";
+"paywall.rest_limit.benefit" = "Descansos entre series ilimitados.";
+"paywall.cta.paid" = "Suscribirme";
+"paywall.cta.trial" = "Iniciar prueba gratuita";
+"paywall.terms.paid" = "%1$@ cada %2$@. Se renueva automáticamente salvo que canceles.";
+"paywall.terms.trial" = "%1$@ gratis, después %2$@ cada %3$@. Se renueva automáticamente salvo que canceles.";
+"paywall.savings.format" = "Ahorra un %@";
+"paywall.catalog.partial" = "Algunos planes no están disponibles temporalmente.";
+"paywall.catalog.unavailable" = "Ahora mismo no hay planes de suscripción disponibles.";
+"paywall.catalog.connection_error" = "No se pudieron cargar los planes. Comprueba tu conexión e inténtalo de nuevo.";
+"paywall.catalog.retry" = "Reintentar";
+"paywall.checkout.purchasing" = "Compra en curso…";
+"paywall.checkout.pending" = "Compra pendiente. El acceso se actualizará tras la aprobación.";
+"paywall.checkout.confirmed" = "Compra confirmada.";
+"paywall.checkout.failed" = "No se pudo completar la compra. Inténtalo de nuevo.";
+"paywall.restore.failed" = "No se pudieron restaurar las compras. Inténtalo de nuevo.";
+"paywall.restore.active" = "Tu suscripción Pro está activa.";
+"paywall.restore.not_confirmed" = "Compras comprobadas. No se ha confirmado ninguna suscripción Pro activa.";

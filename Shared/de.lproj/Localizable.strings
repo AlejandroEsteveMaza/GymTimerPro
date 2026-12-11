@@ -111,7 +111,7 @@
 "routines.field.reps" = "Wiederholungen";
 "routines.summary_format" = "%ld Sätze · %ld Wdh. · %@ · %@";
 
-"pro.locked.message" = "16 Sätze pro Tag";
+"pro.locked.message" = "16 Satzpausen pro Tag";
 /* Dead keys removed: pro.locked.progress.title, pro.locked.routines.title, pro.locked.settings.title, pro.locked.unlock (tabs are no longer locked) */
 
 "routines.apply" = "Zum Training anwenden";
@@ -352,3 +352,22 @@
 "progress.summary.most_repeated" = "Am häufigsten wiederholte Routine";
 "progress.summary.top_classification" = "Top-Klassifikation";
 "progress.title" = "Fortschritt";
+"paywall.rest_limit.title" = "Trainiere ohne Tageslimit";
+"paywall.rest_limit.subtitle" = "Trainiere weiter, ohne das Tageslimit von 16 Satzpausen.";
+"paywall.rest_limit.benefit" = "Unbegrenzt viele Pausenstarts zwischen Sätzen.";
+"paywall.cta.paid" = "Abonnieren";
+"paywall.cta.trial" = "Kostenlosen Test starten";
+"paywall.terms.paid" = "%1$@ alle %2$@. Verlängert sich automatisch, sofern du nicht kündigst.";
+"paywall.terms.trial" = "%1$@ kostenlos, danach %2$@ alle %3$@. Verlängert sich automatisch, sofern du nicht kündigst.";
+"paywall.savings.format" = "%@ sparen";
+"paywall.catalog.partial" = "Einige Abos sind vorübergehend nicht verfügbar.";
+"paywall.catalog.unavailable" = "Derzeit sind keine Abos verfügbar.";
+"paywall.catalog.connection_error" = "Abos konnten nicht geladen werden. Prüfe deine Verbindung und versuche es erneut.";
+"paywall.catalog.retry" = "Erneut versuchen";
+"paywall.checkout.purchasing" = "Kauf läuft …";
+"paywall.checkout.pending" = "Kauf ausstehend. Der Zugriff wird nach der Genehmigung aktualisiert.";
+"paywall.checkout.confirmed" = "Kauf bestätigt.";
+"paywall.checkout.failed" = "Kauf konnte nicht abgeschlossen werden. Versuche es erneut.";
+"paywall.restore.failed" = "Käufe konnten nicht wiederhergestellt werden. Versuche es erneut.";
+"paywall.restore.active" = "Dein Pro-Abo ist aktiv.";
+"paywall.restore.not_confirmed" = "Käufe geprüft. Es wurde kein aktives Pro-Abo bestätigt.";

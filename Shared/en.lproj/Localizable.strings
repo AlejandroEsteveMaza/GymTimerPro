@@ -111,7 +111,7 @@
 "routines.field.reps" = "Reps";
 "routines.summary_format" = "%ld sets · %ld reps · %@ · %@";
 
-"pro.locked.message" = "16 sets per day";
+"pro.locked.message" = "16 inter-set rests per day";
 /* Dead keys removed: pro.locked.progress.title, pro.locked.routines.title, pro.locked.settings.title, pro.locked.unlock (tabs are no longer locked) */
 
 "routines.apply" = "Apply to Training";
@@ -360,3 +360,22 @@
 "alert_readiness.time_sensitive_disabled" = "Time Sensitive notifications are disabled for this app. Alerts may not break through Do Not Disturb.";
 "alert_readiness.cta.open_settings" = "Settings";
 "tip.keep_app_open" = "Keep the app open and the ringer volume up for the best alert experience.";
+"paywall.rest_limit.title" = "Train without daily limits";
+"paywall.rest_limit.subtitle" = "Keep training without the daily limit of 16 inter-set rests.";
+"paywall.rest_limit.benefit" = "Unlimited rest starts between sets.";
+"paywall.cta.paid" = "Subscribe";
+"paywall.cta.trial" = "Start free trial";
+"paywall.terms.paid" = "%1$@ every %2$@. Renews automatically unless canceled.";
+"paywall.terms.trial" = "%1$@ free, then %2$@ every %3$@. Renews automatically unless canceled.";
+"paywall.savings.format" = "Save %@";
+"paywall.catalog.partial" = "Some plans are temporarily unavailable.";
+"paywall.catalog.unavailable" = "No subscription plans are available right now.";
+"paywall.catalog.connection_error" = "Couldn’t load plans. Check your connection and try again.";
+"paywall.catalog.retry" = "Retry";
+"paywall.checkout.purchasing" = "Purchase in progress…";
+"paywall.checkout.pending" = "Purchase pending. Access will update after approval.";
+"paywall.checkout.confirmed" = "Purchase confirmed.";
+"paywall.checkout.failed" = "Couldn’t complete the purchase. Try again.";
+"paywall.restore.failed" = "Couldn’t restore purchases. Try again.";
+"paywall.restore.active" = "Your Pro subscription is active.";
+"paywall.restore.not_confirmed" = "Purchases checked. No active Pro subscription was confirmed.";

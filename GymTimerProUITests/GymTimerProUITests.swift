@@ -261,21 +261,21 @@ final class GymTimerProUITests: XCTestCase {
             name: "40_PaywallStandardPro",
             entryPoint: "proModule",
             infoLevel: "standard",
-            expectedTitle: "Train with full potential"
+            expectedTitle: "Train without daily limits"
         )
 
         capturePaywallSnapshot(
             name: "41_PaywallLightLimit",
             entryPoint: "dailyLimitDuringWorkout",
             infoLevel: "light",
-            expectedTitle: "Keep training without cuts"
+            expectedTitle: "Train without daily limits"
         )
 
         capturePaywallSnapshot(
             name: "42_PaywallDetailedPro",
             entryPoint: "proModule",
             infoLevel: "detailed",
-            expectedTitle: "Unlock everything Pro offers"
+            expectedTitle: "Train without daily limits"
         )
     }
 

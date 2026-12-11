@@ -12,6 +12,8 @@ struct SettingsRootView: View {
     @EnvironmentObject private var alertReadinessChecker: AlertReadinessChecker
     @EnvironmentObject private var purchaseManager: PurchaseManager
     @State private var paywallContext: PaywallPresentationContext?
+    @State private var isRestoringPurchases = false
+    @State private var restoreMessage: String?
     @AppStorage(WeightUnitPreference.appStorageKey) private var weightUnitPreferenceRawValue: Int = WeightUnitPreference.automatic.rawValue
     @AppStorage(MaxSetsPreference.appStorageKey) private var maxSetsPreferenceRawValue: Int = MaxSetsPreference.ten.rawValue
     @AppStorage(RestIncrementPreference.appStorageKey) private var restIncrementPreferenceRawValue: Int = RestIncrementPreference.fifteenSeconds.rawValue
@@ -96,6 +98,7 @@ struct SettingsRootView: View {
             }
 
             proStatusSection
+            subscriptionControlsSection
 
         }
         .navigationTitle("tab.settings")
@@ -108,6 +111,35 @@ struct SettingsRootView: View {
                 infoLevel: context.infoLevel
             )
             .environmentObject(purchaseManager)
+        }
+        .alert(
+            "paywall.button.restore",
+            isPresented: Binding(
+                get: { restoreMessage != nil },
+                set: { if !$0 { restoreMessage = nil } }
+            )
+        ) {
+            Button("common.ok") { restoreMessage = nil }
+        } message: {
+            Text(restoreMessage ?? "")
+        }
+    }
+
+    private var subscriptionControlsSection: some View {
+        Section {
+            if let manageURL = PaywallSubscriptionLinks.manage {
+                Link("paywall.button.manage", destination: manageURL)
+            }
+            Button("paywall.button.restore") {
+                Task {
+                    guard !isRestoringPurchases else { return }
+                    isRestoringPurchases = true
+                    let didSync = await purchaseManager.restorePurchases()
+                    isRestoringPurchases = false
+                    restoreMessage = PaywallSubscriptionCopy.restoreMessage(didSync: didSync, isPro: purchaseManager.isPro)
+                }
+            }
+            .disabled(isRestoringPurchases)
         }
     }
 

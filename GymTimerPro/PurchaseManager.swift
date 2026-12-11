@@ -4,150 +4,329 @@ import StoreKit
 
 @MainActor
 final class PurchaseManager: ObservableObject {
-    enum PurchaseError: LocalizedError, Equatable {
-        case productUnavailable
-        case failedVerification
-        case userCancelled
-        case pending
-        case unknown
+    typealias CatalogState = StoreKitCatalogState
+    typealias AccessState = StoreKitAccessPolicy.State
 
-        var errorDescription: String? {
-            switch self {
-            case .productUnavailable:
-                return NSLocalizedString("paywall.error.product_unavailable", comment: "")
-            case .failedVerification:
-                return NSLocalizedString("paywall.error.failed_verification", comment: "")
-            case .userCancelled:
-                return NSLocalizedString("paywall.error.user_cancelled", comment: "")
-            case .pending:
-                return NSLocalizedString("paywall.error.pending", comment: "")
-            case .unknown:
-                return NSLocalizedString("paywall.error.unknown", comment: "")
-            }
-        }
+    enum CheckoutState: Equatable {
+        case idle, purchasing, pending, cancelled, confirmed, failed
     }
 
-    @Published private(set) var isPro: Bool
+    static let monthlyProductID = StoreKitAccessPolicy.monthlyProductID
+    static let annualProductID = StoreKitAccessPolicy.annualProductID
+    static let proProductIDs = StoreKitAccessPolicy.productIDs
+
+    @Published private(set) var accessState: AccessState = .unknown
+    @Published private(set) var isPro = false
     @Published private(set) var proProductsByID: [String: Product] = [:]
-    @Published private(set) var isLoading: Bool = false
-
-    private let storage: UserDefaults
-    private var updatesTask: Task<Void, Never>?
-
-    private enum Keys {
-        static let cachedIsPro = "purchase.cachedIsPro"
-    }
-
-    static let monthlyProductID = "premium_monthly"
-    static let annualProductID = "premium_yearly"
-    static let proProductIDs = [annualProductID, monthlyProductID]
+    @Published private(set) var catalogState: CatalogState = .idle
+    @Published private(set) var checkoutState: CheckoutState = .idle
 
     var proProducts: [Product] {
         Self.proProductIDs.compactMap { proProductsByID[$0] }
     }
 
-    init(storage: UserDefaults = .standard, startTasks: Bool = true) {
-        self.storage = storage
-        self.isPro = storage.bool(forKey: Keys.cachedIsPro)
+    private let monitorsEntitlements: Bool
+    private let clock = ContinuousClock()
+    private var clockAnchor = ContinuousClock.now
+    private var wallAnchor = Date.now
+    private var access = StoreKitAccessPolicy()
+    private var delivery = StoreKitDelivery()
+    private var updatesTask: Task<Void, Never>?
+    private var reconciliationTask: Task<Void, Never>?
+    private var expiryTask: Task<Void, Never>?
+    private var scheduledDeadline: Date?
+    private var catalogTask: Task<Void, Never>?
+    private var lastCatalogLoad: ContinuousClock.Instant?
+    private var checkoutTask: Task<Void, Never>?
+    private struct PendingCheckout: Equatable {
+        let id = UUID()
+        let productID: String
+        let previousTransactions: Set<UInt64>
+    }
 
+    private var pendingCheckout: PendingCheckout?
+    private var restoring = false
+    private var updatesToReconcile: [StoreKitAccessPolicy.Evidence] = []
+
+    init(startTasks: Bool = true) {
+        monitorsEntitlements = startTasks
         guard startTasks else { return }
 
         updatesTask = Task { [weak self] in
-            guard let self else { return }
-            await self.listenForTransactions()
+            for await result in Transaction.updates {
+                guard let self, !Task.isCancelled else { return }
+                guard case .verified(let transaction) = result else {
+                    await self.reconcileEntitlements()
+                    continue
+                }
+                await self.deliver(transaction)
+            }
         }
-
-        Task { [weak self] in
-            guard let self else { return }
-            await self.refresh()
-        }
+        Task { [weak self] in await self?.reconcileEntitlements() }
+        Task { [weak self] in await self?.loadProducts() }
     }
 
     deinit {
         updatesTask?.cancel()
+        expiryTask?.cancel()
     }
 
-    func refresh() async {
-        await loadProducts()
-        await updateEntitlements()
-    }
-
-    func purchasePro() async throws {
-        let defaultProductID = proProductsByID[Self.annualProductID]?.id ?? proProducts.first?.id
-        guard let defaultProductID else {
-            throw PurchaseError.productUnavailable
+    func loadProducts(force: Bool = false) async {
+        if let catalogTask {
+            await catalogTask.value
+            return
         }
-        try await purchase(productID: defaultProductID)
-    }
-
-    func purchase(productID: String) async throws {
-        guard let proProduct = proProductsByID[productID] else {
-            throw PurchaseError.productUnavailable
+        if !force, catalogState == .available, let lastCatalogLoad,
+           lastCatalogLoad.duration(to: clock.now) < .seconds(300) {
+            return
         }
-        let result = try await proProduct.purchase()
-        switch result {
-        case .success(let verification):
-            let transaction = try verified(verification)
-            await transaction.finish()
-            await updateEntitlements()
-        case .userCancelled:
-            throw PurchaseError.userCancelled
-        case .pending:
-            throw PurchaseError.pending
-        @unknown default:
-            throw PurchaseError.unknown
+
+        catalogState = .loading
+        let task = Task { [weak self] in
+            guard let self else { return }
+            defer { self.catalogTask = nil }
+            do {
+                let products = try await Product.products(for: Self.proProductIDs)
+                self.proProductsByID = Dictionary(
+                    products.filter { Self.proProductIDs.contains($0.id) }.map { ($0.id, $0) },
+                    uniquingKeysWith: { first, _ in first }
+                )
+                self.lastCatalogLoad = self.clock.now
+                self.catalogState = .loaded(Set(self.proProductsByID.keys))
+            } catch {
+                self.proProductsByID = [:]
+                self.catalogState = .connectionError
+            }
         }
+        catalogTask = task
+        await task.value
     }
 
-    func restorePurchases() async throws {
-        try await AppStore.sync()
-        await updateEntitlements()
+    func reconcileEntitlements() async {
+        reevaluateAccess()
+        if let reconciliationTask {
+            await reconciliationTask.value
+            return
+        }
+        let task = Task { [weak self] in
+            guard let self else { return }
+            await self.readAndApplyEntitlements()
+        }
+        reconciliationTask = task
+        await task.value
     }
 
-    private func loadProducts() async {
-        guard proProductsByID.isEmpty else { return }
-        isLoading = true
-        defer { isLoading = false }
+    func purchase(
+        productID: String,
+        using action: @escaping @MainActor (Product) async throws -> Product.PurchaseResult
+    ) async {
+        guard checkoutTask == nil, !restoring else { return }
+        guard let product = proProductsByID[productID] else {
+            checkoutState = .failed
+            return
+        }
+        pendingCheckout = nil
+        checkoutState = .purchasing
 
+        // An unstructured task belongs to the manager, not the presenting
+        // sheet. Dismissal or foreground recovery never retries payment.
+        let task = Task { [weak self] in
+            guard let self else { return }
+            defer { self.checkoutTask = nil }
+            self.checkoutState = await self.performPurchase(of: product, using: action)
+        }
+        checkoutTask = task
+        await task.value
+    }
+
+    func restorePurchases() async -> Bool {
+        guard !restoring, checkoutTask == nil else { return false }
+        restoring = true
+        defer { restoring = false }
         do {
-            let products = try await Product.products(for: Self.proProductIDs)
-            proProductsByID = Dictionary(uniqueKeysWithValues: products.map { ($0.id, $0) })
+            try await AppStore.sync()
         } catch {
-            proProductsByID = [:]
+            await reconcileEntitlements()
+            return false
+        }
+        // Join any older read first, then take a snapshot after sync.
+        await reconciliationTask?.value
+        await reconcileEntitlements()
+        return accessState == .verifiedAccess || accessState == .verifiedNoAccess
+    }
+
+    func recoverPendingCheckout() async {
+        guard checkoutState == .pending, let pending = pendingCheckout else { return }
+        await reconcileEntitlements()
+        // A matching approval observed during reconciliation wins. Otherwise,
+        // clear only the presentation lock; never replay a StoreKit purchase.
+        // Late verified approvals still flow through Transaction.updates.
+        guard checkoutState == .pending, pendingCheckout == pending else { return }
+        pendingCheckout = nil
+        checkoutState = .idle
+    }
+
+    private func performPurchase(
+        of product: Product,
+        using action: @MainActor (Product) async throws -> Product.PurchaseResult
+    ) async -> CheckoutState {
+        let previousTransactions = access.transactionIDs(for: product.id)
+        do {
+            switch try await action(product) {
+            case .success(.verified(let transaction)) where transaction.productID == product.id:
+                await deliver(transaction)
+                return access.transactionIDs(for: product.id).contains(transaction.id) ? .confirmed : .failed
+            case .success:
+                await reconcileEntitlements()
+                return .failed
+            case .pending:
+                if !access.transactionIDs(for: product.id).isSubset(of: previousTransactions) { return .confirmed }
+                pendingCheckout = PendingCheckout(productID: product.id, previousTransactions: previousTransactions)
+                return .pending
+            case .userCancelled:
+                return .cancelled
+            @unknown default:
+                await reconcileEntitlements()
+                return .failed
+            }
+        } catch StoreKitError.userCancelled {
+            return .cancelled
+        } catch {
+            await reconcileEntitlements()
+            return .failed
         }
     }
 
-    private func updateEntitlements() async {
-        var hasPro = false
+    private func deliver(_ transaction: Transaction) async {
+        guard Self.proProductIDs.contains(transaction.productID) else { return }
+        let (evidence, resolved) = await normalized(transaction)
+        guard delivery.begin(evidence) else {
+            await reconciliationTask?.value
+            return
+        }
+
+        // A verified terminal update takes effect before waiting on any read.
+        access.invalidate(evidence, now: entitlementTime())
+        publishAccess()
+        if resolved { updatesToReconcile.append(evidence) }
+        await reconcileEntitlements()
+        if !resolved, !access.grantsAccess(for: evidence) {
+            delivery.leaveUnfinished(evidence)
+            return
+        }
+        // Publish access (or removal) before finishing any owned transaction.
+        await transaction.finish()
+        delivery.finished(evidence)
+    }
+
+    private func readAndApplyEntitlements() async {
+        defer { reconciliationTask = nil }
+        while true {
+            let updateCount = updatesToReconcile.count
+            let snapshot = await readCurrentEntitlements()
+            // A transaction arrived during this read. Retake the snapshot and
+            // include all verified updates so an older response cannot win.
+            guard updatesToReconcile.count == updateCount else { continue }
+            access.reconcile(snapshot, including: updatesToReconcile, now: entitlementTime())
+            updatesToReconcile.removeAll()
+            publishAccess()
+            return
+        }
+    }
+
+    private func readCurrentEntitlements() async -> StoreKitAccessPolicy.Snapshot {
+        var snapshot = StoreKitAccessPolicy.Snapshot(evidence: [], complete: true)
+        // This StoreKit sequence does not throw. An empty completed sequence
+        // describes the local StoreKit view, not a successful network check.
         for await result in Transaction.currentEntitlements {
-            guard case .verified(let transaction) = result else { continue }
-            guard Self.proProductIDs.contains(transaction.productID) else { continue }
-            if transaction.revocationDate == nil {
-                hasPro = true
+            switch result {
+            case .verified(let transaction) where Self.proProductIDs.contains(transaction.productID):
+                let (evidence, resolved) = await normalized(transaction)
+                if resolved { snapshot.evidence.append(evidence) }
+                snapshot.complete = snapshot.complete && resolved
+            case .unverified(let transaction, _) where Self.proProductIDs.contains(transaction.productID):
+                snapshot.complete = false
+            default:
                 break
             }
         }
-
-        if isPro != hasPro {
-            isPro = hasPro
-        }
-        storage.set(hasPro, forKey: Keys.cachedIsPro)
+        return snapshot
     }
 
-    private func listenForTransactions() async {
-        for await result in Transaction.updates {
-            guard case .verified(let transaction) = result else { continue }
-            await transaction.finish()
-            await updateEntitlements()
+    private func normalized(_ transaction: Transaction) async -> (StoreKitAccessPolicy.Evidence, resolved: Bool) {
+        var evidence = StoreKitAccessPolicy.Evidence(
+            id: transaction.id, productID: transaction.productID, signedAt: transaction.signedDate,
+            validUntil: transaction.expirationDate, revokedOrUpgraded: transaction.revocationDate != nil || transaction.isUpgraded
+        )
+        guard !evidence.revokedOrUpgraded else { return (evidence, true) }
+        guard let expiry = evidence.validUntil else { return (evidence, false) }
+        guard expiry <= entitlementTime() else { return (evidence, true) }
+
+        // A verified Apple grace deadline can extend an otherwise expired
+        // transaction; billing retry by itself never does.
+        guard let status = await transaction.subscriptionStatus,
+              case .verified(let latest) = status.transaction, latest.id == transaction.id else {
+            return (evidence, false)
         }
+        if latest.revocationDate != nil || latest.isUpgraded {
+            evidence.revokedOrUpgraded = true
+            return (evidence, true)
+        }
+        if status.state == .inGracePeriod {
+            guard case .verified(let renewal) = status.renewalInfo,
+                  let graceExpiry = renewal.gracePeriodExpirationDate else { return (evidence, false) }
+            evidence.validUntil = max(expiry, graceExpiry)
+        }
+        return (evidence, true)
     }
 
-    private func verified<T>(_ result: VerificationResult<T>) throws -> T {
-        switch result {
-        case .unverified:
-            throw PurchaseError.failedVerification
-        case .verified(let safe):
-            return safe
+    private func entitlementTime() -> Date {
+        let instant = clock.now
+        let elapsed = clockAnchor.duration(to: instant).components
+        let monotonicDate = wallAnchor.addingTimeInterval(Double(elapsed.seconds) + Double(elapsed.attoseconds) / 1e18)
+        let wallTime = Date.now
+        if wallTime > monotonicDate {
+            wallAnchor = wallTime
+            clockAnchor = instant
+            return wallTime
+        }
+        return monotonicDate
+    }
+
+    private func reevaluateAccess() {
+        access.advance(to: entitlementTime())
+        publishAccess()
+    }
+
+    private func publishAccess() {
+        if isPro != access.isPro { isPro = access.isPro }
+        if accessState != access.state { accessState = access.state }
+        if let pendingCheckout, checkoutState == .pending,
+           !access.transactionIDs(for: pendingCheckout.productID).isSubset(of: pendingCheckout.previousTransactions) {
+            self.pendingCheckout = nil
+            checkoutState = .confirmed
+        }
+        scheduleExpiryCheck()
+    }
+
+    private func scheduleExpiryCheck() {
+        guard monitorsEntitlements else { return }
+        let deadline = access.nextDeadline
+        if expiryTask != nil, scheduledDeadline == deadline { return }
+        expiryTask?.cancel()
+        expiryTask = nil
+        scheduledDeadline = deadline
+        guard let deadline else { return }
+
+        // Local StoreKit can learn of expiry/revocation before the previous
+        // signed deadline (for example via Xcode's simulated expiry).
+        let delay = max(0, min(10, deadline.timeIntervalSince(entitlementTime())))
+        expiryTask = Task { [weak self] in
+            do { try await Task.sleep(for: .seconds(delay)) } catch { return }
+            guard let self, !Task.isCancelled else { return }
+            self.expiryTask = nil
+            self.reevaluateAccess()
+            if self.reconciliationTask == nil { await self.reconcileEntitlements() }
         }
     }
 }

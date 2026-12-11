@@ -111,7 +111,7 @@
 "routines.field.reps" = "Repetições";
 "routines.summary_format" = "%ld séries · %ld reps · %@ · %@";
 
-"pro.locked.message" = "16 séries por dia";
+"pro.locked.message" = "16 descansos entre séries por dia";
 /* Dead keys removed: pro.locked.progress.title, pro.locked.routines.title, pro.locked.settings.title, pro.locked.unlock (tabs are no longer locked) */
 
 "routines.apply" = "Aplicar ao treino";
@@ -352,3 +352,22 @@
 "progress.summary.most_repeated" = "Rotina mais repetida";
 "progress.summary.top_classification" = "Classificação principal";
 "progress.title" = "Progresso";
+"paywall.rest_limit.title" = "Treine sem limites diários";
+"paywall.rest_limit.subtitle" = "Continue treinando sem o limite diário de 16 descansos entre séries.";
+"paywall.rest_limit.benefit" = "Descansos ilimitados entre séries.";
+"paywall.cta.paid" = "Assinar";
+"paywall.cta.trial" = "Iniciar teste grátis";
+"paywall.terms.paid" = "%1$@ a cada %2$@. Renovação automática, a menos que você cancele.";
+"paywall.terms.trial" = "%1$@ grátis, depois %2$@ a cada %3$@. Renovação automática, a menos que você cancele.";
+"paywall.savings.format" = "Economize %@";
+"paywall.catalog.partial" = "Alguns planos estão temporariamente indisponíveis.";
+"paywall.catalog.unavailable" = "Nenhum plano de assinatura está disponível no momento.";
+"paywall.catalog.connection_error" = "Não foi possível carregar os planos. Verifique a conexão e tente novamente.";
+"paywall.catalog.retry" = "Tentar novamente";
+"paywall.checkout.purchasing" = "Compra em andamento…";
+"paywall.checkout.pending" = "Compra pendente. O acesso será atualizado após a aprovação.";
+"paywall.checkout.confirmed" = "Compra confirmada.";
+"paywall.checkout.failed" = "Não foi possível concluir a compra. Tente novamente.";
+"paywall.restore.failed" = "Não foi possível restaurar as compras. Tente novamente.";
+"paywall.restore.active" = "Sua assinatura Pro está ativa.";
+"paywall.restore.not_confirmed" = "Compras verificadas. Nenhuma assinatura Pro ativa foi confirmada.";

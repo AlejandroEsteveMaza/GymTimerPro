@@ -111,7 +111,7 @@
 "routines.field.reps" = "Ripetizioni";
 "routines.summary_format" = "%ld serie · %ld rep · %@ · %@";
 
-"pro.locked.message" = "16 serie al giorno";
+"pro.locked.message" = "16 recuperi tra le serie al giorno";
 /* Dead keys removed: pro.locked.progress.title, pro.locked.routines.title, pro.locked.settings.title, pro.locked.unlock (tabs are no longer locked) */
 
 "routines.apply" = "Applica all'allenamento";
@@ -352,3 +352,22 @@
 "progress.summary.most_repeated" = "Routine più ripetuta";
 "progress.summary.top_classification" = "Classificazione principale";
 "progress.title" = "Progressi";
+"paywall.rest_limit.title" = "Allenati senza limiti giornalieri";
+"paywall.rest_limit.subtitle" = "Continua ad allenarti senza il limite di 16 recuperi tra le serie al giorno.";
+"paywall.rest_limit.benefit" = "Recuperi illimitati tra le serie.";
+"paywall.cta.paid" = "Abbonati";
+"paywall.cta.trial" = "Inizia la prova gratuita";
+"paywall.terms.paid" = "%1$@ ogni %2$@. Si rinnova automaticamente salvo disdetta.";
+"paywall.terms.trial" = "%1$@ gratis, poi %2$@ ogni %3$@. Si rinnova automaticamente salvo disdetta.";
+"paywall.savings.format" = "Risparmia il %@";
+"paywall.catalog.partial" = "Alcuni piani non sono disponibili al momento.";
+"paywall.catalog.unavailable" = "Al momento non sono disponibili abbonamenti.";
+"paywall.catalog.connection_error" = "Impossibile caricare i piani. Controlla la connessione e riprova.";
+"paywall.catalog.retry" = "Riprova";
+"paywall.checkout.purchasing" = "Acquisto in corso…";
+"paywall.checkout.pending" = "Acquisto in attesa. L’accesso verrà aggiornato dopo l’approvazione.";
+"paywall.checkout.confirmed" = "Acquisto confermato.";
+"paywall.checkout.failed" = "Impossibile completare l’acquisto. Riprova.";
+"paywall.restore.failed" = "Impossibile ripristinare gli acquisti. Riprova.";
+"paywall.restore.active" = "Il tuo abbonamento Pro è attivo.";
+"paywall.restore.not_confirmed" = "Acquisti verificati. Non è stato confermato alcun abbonamento Pro attivo.";

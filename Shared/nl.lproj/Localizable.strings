@@ -111,7 +111,7 @@
 "routines.field.reps" = "Herhalingen";
 "routines.summary_format" = "%ld sets · %ld reps · %@ · %@";
 
-"pro.locked.message" = "16 sets per dag";
+"pro.locked.message" = "16 rustpauzes tussen sets per dag";
 /* Dead keys removed: pro.locked.progress.title, pro.locked.routines.title, pro.locked.settings.title, pro.locked.unlock (tabs are no longer locked) */
 
 "routines.apply" = "Toepassen op training";
@@ -352,3 +352,22 @@
 "progress.summary.most_repeated" = "Meest herhaalde routine";
 "progress.summary.top_classification" = "Topclassificatie";
 "progress.title" = "Voortgang";
+"paywall.rest_limit.title" = "Train zonder daglimiet";
+"paywall.rest_limit.subtitle" = "Train door zonder de dagelijkse limiet van 16 rustpauzes tussen sets.";
+"paywall.rest_limit.benefit" = "Onbeperkt rustpauzes starten tussen sets.";
+"paywall.cta.paid" = "Abonneren";
+"paywall.cta.trial" = "Gratis proefperiode starten";
+"paywall.terms.paid" = "%1$@ per %2$@. Wordt automatisch verlengd tenzij je opzegt.";
+"paywall.terms.trial" = "%1$@ gratis, daarna %2$@ per %3$@. Wordt automatisch verlengd tenzij je opzegt.";
+"paywall.savings.format" = "Bespaar %@";
+"paywall.catalog.partial" = "Sommige abonnementen zijn tijdelijk niet beschikbaar.";
+"paywall.catalog.unavailable" = "Er zijn momenteel geen abonnementen beschikbaar.";
+"paywall.catalog.connection_error" = "Abonnementen konden niet worden geladen. Controleer je verbinding en probeer het opnieuw.";
+"paywall.catalog.retry" = "Opnieuw proberen";
+"paywall.checkout.purchasing" = "Bezig met aankoop…";
+"paywall.checkout.pending" = "Aankoop in afwachting. Je toegang wordt na goedkeuring bijgewerkt.";
+"paywall.checkout.confirmed" = "Aankoop bevestigd.";
+"paywall.checkout.failed" = "De aankoop kon niet worden voltooid. Probeer het opnieuw.";
+"paywall.restore.failed" = "Aankopen konden niet worden hersteld. Probeer het opnieuw.";
+"paywall.restore.active" = "Je Pro-abonnement is actief.";
+"paywall.restore.not_confirmed" = "Aankopen gecontroleerd. Er is geen actief Pro-abonnement bevestigd.";

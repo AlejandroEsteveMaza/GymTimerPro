@@ -4,7 +4,6 @@ enum PaywallEntryPoint: String, Sendable, Hashable {
     case proModule
     case dailyLimitDuringWorkout
 }
-
 enum PaywallInfoLevel: String, Sendable, Hashable {
     case light
     case standard
@@ -13,6 +12,30 @@ enum PaywallInfoLevel: String, Sendable, Hashable {
 
 enum PaywallSecondaryAction: Sendable, Equatable {
     case dismiss
+}
+
+struct PaywallSubscriptionCopy {
+    let title = L10n.tr("paywall.rest_limit.title")
+    let subtitle = L10n.tr("paywall.rest_limit.subtitle")
+    let benefit = L10n.tr("paywall.rest_limit.benefit")
+    let benefitsTitle = L10n.tr("paywall.copy.standard.pro.benefits_title")
+    let plansTitle = L10n.tr("paywall.copy.standard.pro.plans_title")
+    let annualLabel = L10n.tr("paywall.copy.standard.pro.annual_label")
+    let monthlyLabel = L10n.tr("paywall.copy.standard.pro.monthly_label")
+    let ctaSecondary: String?
+
+    init(infoLevel: PaywallInfoLevel) {
+        ctaSecondary = infoLevel == .light ? L10n.tr("paywall.button.not_now") : nil
+    }
+
+    static func restoreMessage(didSync: Bool, isPro: Bool) -> String {
+        if !didSync { return L10n.tr("paywall.restore.failed") }
+        return L10n.tr(isPro ? "paywall.restore.active" : "paywall.restore.not_confirmed")
+    }
+}
+
+enum PaywallSubscriptionLinks {
+    static let manage = URL(string: "https://apps.apple.com/account/subscriptions")
 }
 
 struct PaywallPresentationContext: Identifiable, Hashable, Sendable {
@@ -228,14 +251,5 @@ struct PaywallCopy: Equatable, Sendable {
                 ]
             )
         }
-    }
-}
-
-enum PaywallPlanDefaults {
-    static func defaultProductID(availableIDs: [String]) -> String? {
-        if availableIDs.contains(PurchaseManager.annualProductID) {
-            return PurchaseManager.annualProductID
-        }
-        return availableIDs.first
     }
 }

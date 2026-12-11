@@ -111,7 +111,7 @@
 "routines.field.reps" = "次数";
 "routines.summary_format" = "%ld 组 · %ld 次 · %@ · %@";
 
-"pro.locked.message" = "每天16组";
+"pro.locked.message" = "每天 16 次组间休息";
 /* Dead keys removed: pro.locked.progress.title, pro.locked.routines.title, pro.locked.settings.title, pro.locked.unlock (tabs are no longer locked) */
 
 "routines.apply" = "应用到训练";
@@ -352,3 +352,22 @@
 "progress.summary.most_repeated" = "最常重复的训练";
 "progress.summary.top_classification" = "主要分类";
 "progress.title" = "进度";
+"paywall.rest_limit.title" = "训练不受每日次数限制";
+"paywall.rest_limit.subtitle" = "继续训练，不受每天 16 次组间休息的限制。";
+"paywall.rest_limit.benefit" = "可不限次数地开始组间休息。";
+"paywall.cta.paid" = "订阅";
+"paywall.cta.trial" = "开始免费试用";
+"paywall.terms.paid" = "每 %2$@ 收取 %1$@。除非取消，否则将自动续订。";
+"paywall.terms.trial" = "免费试用 %1$@，之后每 %3$@ 收取 %2$@。除非取消，否则将自动续订。";
+"paywall.savings.format" = "节省 %@";
+"paywall.catalog.partial" = "部分方案暂时不可用。";
+"paywall.catalog.unavailable" = "目前没有可用的订阅方案。";
+"paywall.catalog.connection_error" = "无法加载方案。请检查网络连接后重试。";
+"paywall.catalog.retry" = "重试";
+"paywall.checkout.purchasing" = "正在购买…";
+"paywall.checkout.pending" = "购买等待批准。批准后将更新访问权限。";
+"paywall.checkout.confirmed" = "购买已确认。";
+"paywall.checkout.failed" = "无法完成购买，请重试。";
+"paywall.restore.failed" = "无法恢复购买，请重试。";
+"paywall.restore.active" = "你的 Pro 订阅已生效。";
+"paywall.restore.not_confirmed" = "已检查购买记录，未确认有生效的 Pro 订阅。";
