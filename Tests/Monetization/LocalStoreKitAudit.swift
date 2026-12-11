@@ -105,6 +105,17 @@ final class LocalStoreKitAudit: XCTestCase {
         acknowledgeCheckout(app)
     }
 
+    @MainActor func testAnnualCheckoutWithoutRequiringTrial() async throws {
+        let session = try await localStore(verifyWithPurchase: false)
+        let app = openPaywall()
+        try localCheckoutButton(app).tap()
+        let annual = NSPredicate { _, _ in
+            session.allTransactions().contains { $0.productIdentifier == "premium_yearly" }
+        }
+        await fulfillment(of: [XCTNSPredicateExpectation(predicate: annual, object: nil)], timeout: 20)
+        acknowledgeCheckout(app)
+    }
+
     @MainActor func testIneligibleAndMonthlyCheckout() async throws {
         let session = try await localStore()
         _ = try await session.buyProduct(identifier: "premium_yearly")
