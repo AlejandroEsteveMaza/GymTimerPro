@@ -1,5 +1,28 @@
 # App Store Connect localization updaters
 
+## RepBuzz iOS 1.3.2 draft metadata
+
+Use the draft-only updater to apply the existing ASO copy and the localized 1.3.2
+release notes. It requires the IDs of the **existing** editable app info and iOS
+1.3.2 version. It reads both drafts and the released 1.3.1 records before any write.
+
+```bash
+python3 scripts/app_store_connect/prepare_repbuzz_release.py --check-local
+python3 scripts/app_store_connect/prepare_repbuzz_release.py \
+  --draft-id "$DRAFT_ID" --app-info-id "$EDITABLE_APP_INFO_ID"
+```
+
+After inspecting the read-only result, repeat the second command with `--apply`.
+Use `--verify` instead of `--apply` to require an exact Apple readback without
+writing. Both use the same credentials described below.
+
+Only the existing 15 localizations can change. The app-info patch can include
+name and subtitle; the version patch can include description, keywords,
+promotional text and What's New. The released promotional text must already
+match the intended copy. No new localizations, metadata exports, assets,
+subscriptions, builds, review submissions or release actions are created by
+this command.
+
 ## RepBuzz subscription rebrand
 
 For a brand-only update of the two existing subscription products, use the separate
