@@ -1,139 +1,139 @@
 {
   "localizations": {
     "en-US": {
-      "promotionalText": "Track your rest between sets with one tap: fewer distractions, better focus, and real progress in every strength workout.",
-      "description": "RepBuzz is a rest timer designed for strength training in the gym.\nIt is not for running, yoga, or cardio: it is built for weightlifting sets so you can train with rhythm, focus, and consistency.\n\nDo your set, tap once to start your rest, and return to training when time is up.\nNo constant phone checking. No unnecessary interruptions.\n\nWith RepBuzz you can:\n- Track rest between sets quickly and accurately\n- Train with fewer distractions and better focus\n- Create and save routines to repeat workouts easily\n- Follow your progress with a clear view of your activity\n\nIf you train for real strength, controlling rest makes a difference.\nRepBuzz helps you keep it simple, fast, and consistent.\n\nTerms of Use (EULA): https://www.apple.com/legal/internet-services/itunes/dev/stdeula/\nPrivacy Policy: https://alejandroestevemaza.github.io/GymTimerPro-privacy/",
-      "keywords": "gym timer,rest timer,weightlifting,workout routine,strength training,progress tracker,training",
+      "promotionalText": "Time your rests, track your sets and stay focused on your strength training without constantly checking your phone.",
+      "description": "RepBuzz is a gym rest timer and workout log designed for strength training. Finish a set, start your rest countdown with a tap, and get back to lifting when it's time — without constantly checking your phone.\n\nBUILT FOR YOUR WORKOUT\n\n- Set and track rest periods between sets.\n- Get alerts when your rest is over.\n- Create and save workout routines.\n- Save target sets, reps, and optional weights in your routines.\n- Track completed workouts and review your progress over time.\n\nKEEP IT SIMPLE\n\nNo complicated setup or mandatory account. RepBuzz helps you focus on your next set, not your screen.\n\nRoutines, progress tracking, and settings are free. RepBuzz Pro removes the daily limit on starting rest timers between sets.\n\nFormerly Gym Timer Pro.\n\nTerms of Use (EULA): https://www.apple.com/legal/internet-services/itunes/dev/stdeula\n\nPrivacy Policy: https://alejandroestevemaza.github.io/GymTimerPro-privacy/",
+      "keywords": "weightlifting,strength,training,reps,routines,progress,bodybuilding,countdown,stopwatch,tracker",
       "supportUrl": "https://alejandro-esteve.com/",
       "marketingUrl": "https://alejandro-esteve.com/",
-      "name": "RepBuzz",
-      "subtitle": "Strength Rest Timer"
+      "name": "RepBuzz: Gym Rest Timer",
+      "subtitle": "Workout Log & Set Counter"
     },
     "es-ES": {
-      "promotionalText": "Controla tus descansos entre series con un solo toque: menos distracciones, más enfoque y progreso real en cada entrenamiento de fuerza.",
-      "description": "RepBuzz es el temporizador de descansos diseñado para entrenamiento de fuerza en gimnasio.\nNo es para running, yoga ni cardio: está pensado para series de pesas y para que entrenes con ritmo, foco y constancia.\n\nHaz tu serie, toca una vez para iniciar el descanso y vuelve al entrenamiento cuando termine el tiempo.\nSin estar mirando el móvil todo el rato. Sin interrupciones innecesarias.\n\nCon RepBuzz puedes:\n- Medir descansos entre series de forma rápida y precisa\n- Entrenar con menos distracciones y más concentración\n- Crear y guardar rutinas para repetir entrenamientos fácilmente\n- Hacer seguimiento de tu progreso con una vista clara de tu actividad\n\nSi entrenas fuerza de verdad, controlar los descansos marca la diferencia.\nRepBuzz te ayuda a hacerlo simple, rápido y constante.\n\nTerms of Use (EULA): https://www.apple.com/legal/internet-services/itunes/dev/stdeula/\nPrivacy Policy: https://alejandroestevemaza.github.io/GymTimerPro-privacy/",
-      "keywords": "temporizador gym,descanso series,pesas,rutinas gym,fuerza,seguimiento progreso,entrenamiento",
+      "promotionalText": "Controla tus descansos entre series, registra tus entrenamientos y concéntrate en levantar pesas, no en mirar el reloj.",
+      "description": "Controla tus descansos entre series y registra tus entrenamientos con RepBuzz, el temporizador de gimnasio diseñado para el entrenamiento de fuerza y musculación.\n\nTermina una serie, inicia el temporizador con un toque y vuelve a entrenar cuando termine el descanso. Concéntrate en levantar pesas, no en mirar el reloj.\n\nCONTROLA TUS DESCANSOS\n\n- Personaliza el tiempo de descanso entre series.\n- Recibe avisos cuando sea el momento de continuar.\n- Lleva la cuenta de tus series durante el entrenamiento.\n\nREGISTRA TUS ENTRENAMIENTOS\n\n- Define las series y repeticiones previstas de tus rutinas y añade un peso de referencia si lo necesitas.\n- Crea y guarda tus propias rutinas de gimnasio.\n- Consulta los entrenamientos completados y tu actividad a lo largo del tiempo.\n\nENTRENA SIN DISTRACCIONES\n\nRepBuzz está diseñado para quienes buscan una forma sencilla de controlar sus descansos y registrar sus entrenamientos de fuerza. Sin configuraciones complicadas ni necesidad de crear una cuenta.\n\nREPBUZZ PRO\n\nLas rutinas, el seguimiento del progreso y los ajustes son gratuitos. RepBuzz Pro elimina el límite diario de veces que puedes iniciar el temporizador de descanso entre series.\n\nDescarga RepBuzz y concéntrate en tu siguiente serie.\n\nTérminos de uso (EULA):\nhttps://www.apple.com/legal/internet-services/itunes/dev/stdeula/\n\nPolítica de privacidad:\nhttps://alejandroestevemaza.github.io/GymTimerPro-privacy/",
+      "keywords": "gym,pesas,rutinas,fuerza,entrenamiento,progreso,cronómetro,repeticiones,musculación,hipertrofia",
       "supportUrl": "https://alejandro-esteve.com/",
       "marketingUrl": "https://alejandro-esteve.com/",
-      "name": "RepBuzz",
-      "subtitle": "Descanso entre series gym"
+      "name": "RepBuzz: Temporizador Gimnasio",
+      "subtitle": "Descanso y contador de series"
     },
     "de-DE": {
-      "promotionalText": "Steuere deine Satzpausen mit einem Tipp: weniger Ablenkung, mehr Fokus und echter Fortschritt im Krafttraining.",
-      "description": "RepBuzz ist der Pausentimer für Krafttraining im Fitnessstudio.\nNicht für Running, Yoga oder Cardio: die App ist für Hantel-Sätze gemacht, damit du mit Rhythmus, Fokus und Konstanz trainierst.\n\nMache deinen Satz, tippe einmal für die Pause und trainiere weiter, sobald die Zeit abläuft.\nDu musst nicht ständig aufs Handy schauen. Keine unnötigen Unterbrechungen.\n\nMit RepBuzz kannst du:\n- Satzpausen schnell und präzise messen\n- Mit weniger Ablenkung und mehr Konzentration trainieren\n- Routinen erstellen und speichern, um Workouts einfach zu wiederholen\n- Deinen Fortschritt mit einer klaren Aktivitätsansicht verfolgen\n\nWenn du ernsthaft Kraft trainierst, macht Pausenkontrolle den Unterschied.\nRepBuzz hält es einfach, schnell und konstant.\n\nTerms of Use (EULA): https://www.apple.com/legal/internet-services/itunes/dev/stdeula/\nPrivacy Policy: https://alejandroestevemaza.github.io/GymTimerPro-privacy/",
-      "keywords": "gym timer,pausentimer,krafttraining,hanteltraining,workout routine,fortschritt,training",
+      "promotionalText": "Miss deine Satzpausen, behalte deine Sätze im Blick und konzentriere dich beim Krafttraining aufs Heben statt auf die Uhr.",
+      "description": "RepBuzz ist der Pausentimer fürs Krafttraining. Beende einen Satz, starte die Pause mit einem Tipp und mach nach dem Signal weiter.\n\nStell die Dauer deiner Satzpausen ein und behalte den aktuellen Satz im Blick. Erstelle Trainingspläne mit Sätzen, Wiederholungen und auf Wunsch einem Richtgewicht. Im Trainingsverlauf siehst du deine abgeschlossenen Einheiten.\n\nTrainingspläne, Fortschrittsübersicht und Einstellungen sind kostenlos. RepBuzz Pro hebt das Tageslimit für das Starten von Satzpausen auf. Ein RepBuzz-Konto ist nicht nötig.\n\nNutzungsbedingungen (EULA):\nhttps://www.apple.com/legal/internet-services/itunes/dev/stdeula/\n\nDatenschutzerklärung:\nhttps://alejandroestevemaza.github.io/GymTimerPro-privacy/",
+      "keywords": "krafttraining,hanteltraining,muskelaufbau,wiederholungen,trainingsplan,fitnessstudio,stoppuhr",
       "supportUrl": "https://alejandro-esteve.com/",
       "marketingUrl": "https://alejandro-esteve.com/",
-      "name": "RepBuzz",
-      "subtitle": "Krafttraining Pausentimer"
+      "name": "RepBuzz: Pausentimer",
+      "subtitle": "Trainingstagebuch & Satzzähler"
     },
     "fr-FR": {
-      "promotionalText": "Gérez vos repos entre séries en un geste: moins de distractions, plus de focus et de vrais progrès en musculation.",
-      "description": "RepBuzz est le minuteur de repos conçu pour la musculation en salle.\nCe n'est pas pour le running, le yoga ou le cardio: il est pensé pour les séries de musculation, avec rythme, focus et régularité.\n\nFaites votre série, touchez une fois pour lancer le repos, puis reprenez quand le temps se termine.\nPlus besoin de regarder le téléphone en continu. Pas d'interruptions inutiles.\n\nAvec RepBuzz, vous pouvez:\n- Mesurer vos temps de repos entre séries rapidement et précisément\n- Vous entraîner avec moins de distractions et plus de concentration\n- Créer et enregistrer des routines pour répéter vos séances facilement\n- Suivre votre progression avec une vue claire de votre activité\n\nSi vous faites vraiment de la force, maîtriser le repos fait la différence.\nRepBuzz vous aide à rester simple, rapide et constant.\n\nTerms of Use (EULA): https://www.apple.com/legal/internet-services/itunes/dev/stdeula/\nPrivacy Policy: https://alejandroestevemaza.github.io/GymTimerPro-privacy/",
-      "keywords": "timer musculation,repos séries,salle de sport,routine fitness,force,suivi progrès,entraînement",
+      "promotionalText": "Chronométrez vos pauses, suivez vos séries et restez concentré sur votre séance de musculation plutôt que sur l’horloge.",
+      "description": "RepBuzz est le minuteur de repos pour la musculation. Terminez une série, lancez le compte à rebours d’un geste et reprenez à la fin de la pause.\n\nRéglez la durée de vos pauses et gardez le compte de vos séries. Créez des programmes avec le nombre de séries et de répétitions prévus et, si vous le souhaitez, une charge indicative. Consultez vos séances terminées et suivez votre régularité.\n\nLes programmes, le suivi des progrès et les réglages sont gratuits. RepBuzz Pro supprime la limite quotidienne de déclenchement du minuteur entre les séries. Aucun compte RepBuzz n’est nécessaire.\n\nConditions d’utilisation (CLUF) :\nhttps://www.apple.com/legal/internet-services/itunes/dev/stdeula/\n\nPolitique de confidentialité :\nhttps://alejandroestevemaza.github.io/GymTimerPro-privacy/",
+      "keywords": "musculation,haltères,répétitions,programme,force,progression,chronomètre,entraînement",
       "supportUrl": "https://alejandro-esteve.com/",
       "marketingUrl": "https://alejandro-esteve.com/",
-      "name": "RepBuzz",
-      "subtitle": "Minuteur repos musculation"
+      "name": "RepBuzz : Minuteur de repos",
+      "subtitle": "Carnet et compteur de séries"
     },
     "it": {
-      "promotionalText": "Controlla i recuperi tra le serie con un tocco: meno distrazioni, più focus e progressi reali in ogni allenamento forza.",
-      "description": "RepBuzz è il timer recupero progettato per l'allenamento di forza in palestra.\nNon è per running, yoga o cardio: è pensato per le serie con i pesi, così ti alleni con ritmo, focus e costanza.\n\nFai la tua serie, tocca una volta per avviare il recupero e riprendi quando il tempo finisce.\nNiente controllo continuo del telefono. Niente interruzioni inutili.\n\nCon RepBuzz puoi:\n- Misurare i recuperi tra serie in modo rapido e preciso\n- Allenarti con meno distrazioni e più concentrazione\n- Creare e salvare routine per ripetere facilmente gli allenamenti\n- Monitorare i progressi con una vista chiara della tua attività\n\nSe ti alleni davvero per la forza, controllare i recuperi fa la differenza.\nRepBuzz ti aiuta a farlo in modo semplice, rapido e costante.\n\nTerms of Use (EULA): https://www.apple.com/legal/internet-services/itunes/dev/stdeula/\nPrivacy Policy: https://alejandroestevemaza.github.io/GymTimerPro-privacy/",
-      "keywords": "timer palestra,recupero serie,pesi,routine allenamento,forza,monitoraggio progressi,allenamento",
+      "promotionalText": "Cronometra il recupero, tieni il conto delle serie e concentrati sui pesi senza controllare continuamente l’orologio.",
+      "description": "RepBuzz è il timer di recupero per l’allenamento di forza. Finisci una serie, avvia il conto alla rovescia con un tocco e riprendi quando il recupero è finito.\n\nPersonalizza le pause e tieni il conto delle serie. Salva le tue schede con il numero di serie e ripetizioni previste e, se vuoi, un carico di riferimento. Consulta gli allenamenti completati e segui i tuoi progressi nel tempo.\n\nSchede, progressi e impostazioni sono gratuiti. RepBuzz Pro rimuove il limite giornaliero agli avvii del timer tra le serie. Non serve un account RepBuzz.\n\nTermini di utilizzo (EULA):\nhttps://www.apple.com/legal/internet-services/itunes/dev/stdeula/\n\nInformativa sulla privacy:\nhttps://alejandroestevemaza.github.io/GymTimerPro-privacy/",
+      "keywords": "palestra,pesi,forza,ripetizioni,scheda,allenamento,muscolazione,cronometro,progressi",
       "supportUrl": "https://alejandro-esteve.com/",
       "marketingUrl": "https://alejandro-esteve.com/",
-      "name": "RepBuzz",
-      "subtitle": "Timer recupero palestra"
+      "name": "RepBuzz: Timer di recupero",
+      "subtitle": "Diario e contatore di serie"
     },
     "pt-BR": {
-      "promotionalText": "Controle seu descanso entre séries com um toque: menos distrações, mais foco e progresso real no treino de força.",
-      "description": "RepBuzz é o temporizador de descanso feito para treino de força na academia.\nNão é para corrida, yoga ou cardio: foi pensado para séries com pesos, para treinar com ritmo, foco e consistência.\n\nFaça sua série, toque uma vez para iniciar o descanso e volte ao treino quando o tempo acabar.\nSem ficar olhando o celular toda hora. Sem interrupções desnecessárias.\n\nCom o RepBuzz você pode:\n- Medir descanso entre séries com rapidez e precisão\n- Treinar com menos distrações e mais concentração\n- Criar e salvar rotinas para repetir treinos com facilidade\n- Acompanhar seu progresso com uma visão clara da atividade\n\nSe você treina força de verdade, controlar o descanso faz diferença.\nO RepBuzz ajuda a manter tudo simples, rápido e consistente.\n\nTerms of Use (EULA): https://www.apple.com/legal/internet-services/itunes/dev/stdeula/\nPrivacy Policy: https://alejandroestevemaza.github.io/GymTimerPro-privacy/",
-      "keywords": "timer academia,descanso séries,musculação,rotina treino,treino de força,progresso,treino",
+      "promotionalText": "Cronometre o descanso, acompanhe suas séries e mantenha o foco no treino de musculação sem ficar olhando o relógio.",
+      "description": "RepBuzz é o timer de descanso para musculação. Termine uma série, inicie a contagem com um toque e volte aos pesos quando o descanso acabar.\n\nAjuste o intervalo e acompanhe suas séries. Monte e salve fichas de treino com séries e repetições planejadas e, se quiser, uma carga de referência. Veja os treinos concluídos e acompanhe seu progresso.\n\nAs fichas, o acompanhamento do progresso e as configurações são gratuitos. O RepBuzz Pro remove o limite diário para iniciar o timer de descanso entre séries. Não é preciso criar uma conta RepBuzz.\n\nTermos de uso (EULA):\nhttps://www.apple.com/legal/internet-services/itunes/dev/stdeula/\n\nPolítica de privacidade:\nhttps://alejandroestevemaza.github.io/GymTimerPro-privacy/",
+      "keywords": "musculação,academia,hipertrofia,halteres,repetições,força,ficha,cronômetro,progresso",
       "supportUrl": "https://alejandro-esteve.com/",
       "marketingUrl": "https://alejandro-esteve.com/",
-      "name": "RepBuzz",
-      "subtitle": "Descanso entre séries gym"
+      "name": "RepBuzz: Timer de descanso",
+      "subtitle": "Diário de treino e séries"
     },
     "pt-PT": {
-      "promotionalText": "Controla os descansos entre séries com um toque: menos distrações, mais foco e progresso real no treino de força.",
-      "description": "RepBuzz é o temporizador de descanso criado para treino de força no ginásio.\nNão é para corrida, yoga ou cardio: foi pensado para séries com pesos, para treinares com ritmo, foco e consistência.\n\nFaz a tua série, toca uma vez para iniciar o descanso e volta ao treino quando o tempo terminar.\nSem estar sempre a olhar para o telemóvel. Sem interrupções desnecessárias.\n\nCom o RepBuzz podes:\n- Medir descansos entre séries de forma rápida e precisa\n- Treinar com menos distrações e mais concentração\n- Criar e guardar rotinas para repetir treinos facilmente\n- Acompanhar o teu progresso com uma visão clara da atividade\n\nSe treinas força a sério, controlar os descansos faz a diferença.\nO RepBuzz ajuda-te a manter tudo simples, rápido e consistente.\n\nTerms of Use (EULA): https://www.apple.com/legal/internet-services/itunes/dev/stdeula/\nPrivacy Policy: https://alejandroestevemaza.github.io/GymTimerPro-privacy/",
-      "keywords": "temporizador ginásio,descanso séries,pesos,rotina treino,treino força,progresso,treino",
+      "promotionalText": "Cronometra as pausas, acompanha as séries e concentra-te no treino de força sem estares sempre a olhar para o relógio.",
+      "description": "O RepBuzz é o temporizador de descanso para treinos de força. Termina uma série, inicia a contagem decrescente com um toque e volta ao treino quando a pausa acabar.\n\nAjusta o descanso entre séries e mantém a contagem. Cria planos de treino com séries e repetições previstas e, se quiseres, uma carga de referência. Consulta os treinos concluídos e acompanha a tua evolução.\n\nOs planos, o acompanhamento do progresso e as definições são gratuitos. O RepBuzz Pro elimina o limite diário de inícios do temporizador entre séries. Não é necessário criar uma conta RepBuzz.\n\nTermos de utilização (EULA):\nhttps://www.apple.com/legal/internet-services/itunes/dev/stdeula/\n\nPolítica de privacidade:\nhttps://alejandroestevemaza.github.io/GymTimerPro-privacy/",
+      "keywords": "ginásio,musculação,halteres,hipertrofia,repetições,força,cronómetro,progresso",
       "supportUrl": "https://alejandro-esteve.com/",
       "marketingUrl": "https://alejandro-esteve.com/",
-      "name": "RepBuzz",
-      "subtitle": "Descanso entre séries gym"
+      "name": "RepBuzz: Temporizador de pausa",
+      "subtitle": "Diário e contador de séries"
     },
     "nl-NL": {
-      "promotionalText": "Beheer je rust tussen sets met één tik: minder afleiding, meer focus en echte vooruitgang in krachttraining.",
-      "description": "RepBuzz is de rusttimer voor krachttraining in de sportschool.\nNiet voor hardlopen, yoga of cardio: gemaakt voor gewichthef-sets zodat je met ritme, focus en consistentie traint.\n\nDoe je set, tik één keer om rust te starten en ga verder als de tijd om is.\nNiet steeds naar je telefoon kijken. Geen onnodige onderbrekingen.\n\nMet RepBuzz kun je:\n- Rust tussen sets snel en nauwkeurig meten\n- Trainen met minder afleiding en meer concentratie\n- Routines maken en opslaan om trainingen makkelijk te herhalen\n- Je voortgang volgen met een duidelijk overzicht van je activiteit\n\nAls je serieus op kracht traint, maakt rustcontrole het verschil.\nRepBuzz helpt je het simpel, snel en consistent te houden.\n\nTerms of Use (EULA): https://www.apple.com/legal/internet-services/itunes/dev/stdeula/\nPrivacy Policy: https://alejandroestevemaza.github.io/GymTimerPro-privacy/",
-      "keywords": "gym timer,rust timer,krachttraining,gewichtheffen,workout schema,voortgang,training",
+      "promotionalText": "Meet je rust, houd je sets bij en blijf gefocust op je krachttraining zonder steeds op de klok te kijken.",
+      "description": "RepBuzz is een rusttimer voor krachttraining. Rond een set af, start met één tik de afteller en ga verder zodra je rustpauze voorbij is.\n\nStel je rustduur in en houd de tel bij. Maak trainingsschema’s met geplande sets en herhalingen en eventueel een richtgewicht. Bekijk afgeronde trainingen en volg je voortgang.\n\nTrainingsschema’s, voortgang en instellingen zijn gratis. RepBuzz Pro heft de dagelijkse limiet op het starten van rustpauzes tussen sets op. Je hebt geen RepBuzz-account nodig.\n\nGebruiksvoorwaarden (EULA):\nhttps://www.apple.com/legal/internet-services/itunes/dev/stdeula/\n\nPrivacybeleid:\nhttps://alejandroestevemaza.github.io/GymTimerPro-privacy/",
+      "keywords": "krachttraining,fitness,spieropbouw,herhalingen,trainingsschema,gewichten,aftellen,voortgang",
       "supportUrl": "https://alejandro-esteve.com/",
       "marketingUrl": "https://alejandro-esteve.com/",
-      "name": "RepBuzz",
-      "subtitle": "Rusttimer voor gymsets"
+      "name": "RepBuzz: Rusttimer",
+      "subtitle": "Trainingslogboek en setteller"
     },
     "sv": {
-      "promotionalText": "Kontrollera vilan mellan set med ett tryck: färre distraktioner, bättre fokus och verklig progress i styrketräningen.",
-      "description": "RepBuzz är en vilotimer byggd för styrketräning på gymmet.\nDen är inte för löpning, yoga eller cardio: den är gjord för set med vikter så att du tränar med rytm, fokus och konsekvens.\n\nGör ditt set, tryck en gång för att starta vilan och fortsätt när tiden är slut.\nDu slipper titta på mobilen hela tiden. Inga onödiga avbrott.\n\nMed RepBuzz kan du:\n- Mäta vilan mellan set snabbt och exakt\n- Träna med färre distraktioner och bättre koncentration\n- Skapa och spara rutiner för att enkelt upprepa pass\n- Följa din utveckling med en tydlig aktivitetsvy\n\nOm du tränar styrka på riktigt gör vilokontroll skillnad.\nRepBuzz hjälper dig att hålla det enkelt, snabbt och konsekvent.\n\nTerms of Use (EULA): https://www.apple.com/legal/internet-services/itunes/dev/stdeula/\nPrivacy Policy: https://alejandroestevemaza.github.io/GymTimerPro-privacy/",
-      "keywords": "gymtimer,vilotimer,styrketräning,vikter,träningsrutin,progress,träning",
+      "promotionalText": "Ta tid på vilan, håll koll på dina set och fokusera på styrketräningen i stället för att titta på klockan.",
+      "description": "RepBuzz är en vilotimer för styrketräning. Avsluta ett set, starta nedräkningen med ett tryck och fortsätt när vilan är över.\n\nStäll in vilotiden mellan dina set och håll koll på vilket set du är på. Skapa träningsprogram med planerade set och repetitioner och, om du vill, en riktvikt. Se dina genomförda pass och följ din utveckling över tid.\n\nTräningsprogram, uppföljning och inställningar är gratis. RepBuzz Pro tar bort den dagliga gränsen för att starta vilotimern mellan set. Inget RepBuzz-konto krävs.\n\nAnvändarvillkor (EULA):\nhttps://www.apple.com/legal/internet-services/itunes/dev/stdeula/\n\nIntegritetspolicy:\nhttps://alejandroestevemaza.github.io/GymTimerPro-privacy/",
+      "keywords": "styrketräning,gympass,hantlar,repetitioner,muskelbygge,program,nedräkning,framsteg",
       "supportUrl": "https://alejandro-esteve.com/",
       "marketingUrl": "https://alejandro-esteve.com/",
-      "name": "RepBuzz",
-      "subtitle": "Vilotimer för gymset"
+      "name": "RepBuzz: Vilotimer",
+      "subtitle": "Träningsdagbok och seträknare"
     },
     "da": {
-      "promotionalText": "Styr dine pauser mellem sæt med ét tryk: færre forstyrrelser, mere fokus og reel fremgang i styrketræning.",
-      "description": "RepBuzz er pausetimeren designet til styrketræning i fitnesscenteret.\nDen er ikke til løb, yoga eller cardio: den er lavet til vægttræningssæt, så du træner med rytme, fokus og kontinuitet.\n\nLav dit sæt, tryk én gang for at starte pausen, og fortsæt når tiden er gået.\nDu behøver ikke kigge på telefonen hele tiden. Ingen unødvendige afbrydelser.\n\nMed RepBuzz kan du:\n- Måle pauser mellem sæt hurtigt og præcist\n- Træne med færre forstyrrelser og mere koncentration\n- Oprette og gemme rutiner for nem gentagelse af træning\n- Følge din fremgang med en klar aktivitetsvisning\n\nHvis du træner styrke seriøst, gør pausekontrol en forskel.\nRepBuzz hjælper dig med at holde det simpelt, hurtigt og stabilt.\n\nTerms of Use (EULA): https://www.apple.com/legal/internet-services/itunes/dev/stdeula/\nPrivacy Policy: https://alejandroestevemaza.github.io/GymTimerPro-privacy/",
-      "keywords": "gym timer,pause timer,styrketræning,vægtløftning,træningsrutine,fremgang,træning",
+      "promotionalText": "Tag tid på pauserne, hold styr på dine sæt, og fokusér på styrketræningen i stedet for at kigge på uret.",
+      "description": "RepBuzz er en pausetimer til styrketræning. Afslut et sæt, start nedtællingen med ét tryk, og fortsæt, når pausen er slut.\n\nVælg længden på pauserne, og hold styr på dine sæt. Lav træningsprogrammer med planlagte sæt og gentagelser og eventuelt en vejledende vægt. Se dine gennemførte træningspas, og følg din udvikling.\n\nTræningsprogrammer, overblik over din udvikling og indstillinger er gratis. RepBuzz Pro fjerner den daglige grænse for at starte pausetimeren mellem sæt. Du behøver ikke en RepBuzz-konto.\n\nBrugsvilkår (EULA):\nhttps://www.apple.com/legal/internet-services/itunes/dev/stdeula/\n\nPrivatlivspolitik:\nhttps://alejandroestevemaza.github.io/GymTimerPro-privacy/",
+      "keywords": "styrketræning,håndvægte,muskelvækst,gentagelser,program,fitness,nedtælling,fremskridt",
       "supportUrl": "https://alejandro-esteve.com/",
       "marketingUrl": "https://alejandro-esteve.com/",
-      "name": "RepBuzz",
-      "subtitle": "Pausetimer til gymsæt"
-    },
-    "ja": {
-      "promotionalText": "セット間の休憩をワンタップ管理。無駄な操作を減らし、集中力と筋力トレーニングの成果を高めます。",
-      "description": "RepBuzz は、ジムでの筋力トレーニング向けに設計された休憩タイマーです。\nランニング、ヨガ、カーディオ向けではありません。ウエイトのセット間休憩に特化し、リズム・集中・継続を支えます。\n\nセットを終えたら1回タップで休憩開始。時間が来たらすぐ次のセットへ。\nスマホを何度も確認する必要はありません。不要な中断を減らせます。\n\nRepBuzz でできること:\n- セット間の休憩を素早く正確に計測\n- 気が散りにくく、集中してトレーニング\n- ルーティンを作成・保存してワークアウトを簡単に再現\n- アクティビティを見やすく確認して進捗を把握\n\n本気で筋力アップを目指すなら、休憩管理は重要です。\nRepBuzz は、それをシンプルかつ効率的に実現します。\n\nTerms of Use (EULA): https://www.apple.com/legal/internet-services/itunes/dev/stdeula/\nPrivacy Policy: https://alejandroestevemaza.github.io/GymTimerPro-privacy/",
-      "keywords": "ジムタイマー,休憩タイマー,筋トレ,ウエイトトレーニング,ルーティン,進捗管理,トレーニング",
-      "supportUrl": "https://alejandro-esteve.com/",
-      "marketingUrl": "https://alejandro-esteve.com/",
-      "name": "RepBuzz",
-      "subtitle": "筋トレ用レストタイマー"
-    },
-    "ko": {
-      "promotionalText": "세트 사이 휴식을 한 번의 탭으로 관리하세요. 방해는 줄이고, 집중과 근력 운동 성과를 높여줍니다.",
-      "description": "RepBuzz는 헬스장에서 근력 운동을 위해 설계된 휴식 타이머입니다.\n러닝, 요가, 유산소용이 아닙니다. 웨이트 세트 사이 휴식에 특화되어 리듬, 집중, 꾸준함을 유지하게 도와줍니다.\n\n세트를 마친 뒤 한 번 탭해 휴식을 시작하고, 시간이 끝나면 바로 다음 세트로 돌아가세요.\n폰을 계속 확인할 필요가 없습니다. 불필요한 중단도 줄어듭니다.\n\nRepBuzz로 할 수 있는 것:\n- 세트 사이 휴식 시간을 빠르고 정확하게 측정\n- 방해를 줄이고 집중해서 운동\n- 루틴을 만들고 저장해 운동을 쉽게 반복\n- 활동을 한눈에 보며 진행 상황 추적\n\n진짜 근력 향상을 원한다면 휴식 관리가 차이를 만듭니다.\nRepBuzz가 이를 단순하고 빠르고 꾸준하게 만들어 줍니다.\n\nTerms of Use (EULA): https://www.apple.com/legal/internet-services/itunes/dev/stdeula/\nPrivacy Policy: https://alejandroestevemaza.github.io/GymTimerPro-privacy/",
-      "keywords": "헬스 타이머,휴식 타이머,근력운동,웨이트트레이닝,운동 루틴,진행 추적,트레이닝",
-      "supportUrl": "https://alejandro-esteve.com/",
-      "marketingUrl": "https://alejandro-esteve.com/",
-      "name": "RepBuzz",
-      "subtitle": "근력운동 휴식 타이머"
-    },
-    "zh-Hans": {
-      "promotionalText": "一键管理组间休息：减少干扰、更专注，让每次力量训练都获得真实进步。",
-      "description": "RepBuzz 是专为健身房力量训练设计的组间休息计时器。\n它不是跑步、瑜伽或有氧工具，而是为举铁训练打造，让你保持节奏、专注和持续性。\n\n完成一组后，轻点一次开始休息，时间结束立即回到训练。\n不用一直盯着手机，也没有不必要的打断。\n\n使用 RepBuzz，你可以：\n- 快速且准确地记录组间休息\n- 减少干扰，更专注地训练\n- 创建并保存训练例程，轻松重复训练\n- 通过清晰视图跟踪你的训练进度\n\n如果你认真做力量训练，休息控制会带来明显差异。\nRepBuzz 帮你把这件事做得简单、高效、稳定。\n\nTerms of Use (EULA): https://www.apple.com/legal/internet-services/itunes/dev/stdeula/\nPrivacy Policy: https://alejandroestevemaza.github.io/GymTimerPro-privacy/",
-      "keywords": "健身计时器,组间休息,力量训练,举铁,训练计划,进度追踪,训练",
-      "supportUrl": "https://alejandro-esteve.com/",
-      "marketingUrl": "https://alejandro-esteve.com/",
-      "name": "RepBuzz",
-      "subtitle": "力量训练组间休息计时器"
-    },
-    "hi": {
-      "promotionalText": "सेट्स के बीच आराम को एक टैप में ट्रैक करें: कम ध्यान भंग, ज्यादा फोकस और स्ट्रेंथ ट्रेनिंग में असली प्रगति।",
-      "description": "RepBuzz जिम में स्ट्रेंथ ट्रेनिंग के लिए बनाया गया रेस्ट टाइमर है।\nयह रनिंग, योग या कार्डियो के लिए नहीं है। यह वेटलिफ्टिंग सेट्स के बीच आराम ट्रैक करने के लिए है, ताकि आप रिदम, फोकस और निरंतरता के साथ ट्रेन करें।\n\nअपना सेट पूरा करें, एक बार टैप करके रेस्ट शुरू करें, और समय पूरा होते ही अगला सेट शुरू करें।\nबार-बार फोन देखने की जरूरत नहीं। कोई अनावश्यक रुकावट नहीं।\n\nRepBuzz के साथ आप:\n- सेट्स के बीच आराम समय तेज़ और सटीक तरीके से माप सकते हैं\n- कम ध्यान भंग के साथ बेहतर फोकस में ट्रेन कर सकते हैं\n- रूटीन बना और सेव कर सकते हैं ताकि वर्कआउट दोहराना आसान हो\n- अपनी गतिविधि का साफ़ व्यू लेकर प्रगति ट्रैक कर सकते हैं\n\nअगर आप सच में स्ट्रेंथ ट्रेनिंग करते हैं, तो रेस्ट कंट्रोल फर्क लाता है।\nRepBuzz इसे सरल, तेज़ और लगातार बनाता है।\n\nTerms of Use (EULA): https://www.apple.com/legal/internet-services/itunes/dev/stdeula/\nPrivacy Policy: https://alejandroestevemaza.github.io/GymTimerPro-privacy/",
-      "keywords": "जिम टाइमर,रेस्ट टाइमर,वेटलिफ्टिंग,स्ट्रेंथ ट्रेनिंग,वर्कआउट रूटीन,प्रोग्रेस,प्रशिक्षण",
-      "supportUrl": "https://alejandro-esteve.com/",
-      "marketingUrl": "https://alejandro-esteve.com/",
-      "name": "RepBuzz",
-      "subtitle": "जिम स्ट्रेंथ रेस्ट टाइमर"
+      "name": "RepBuzz: Pausetimer",
+      "subtitle": "Træningsdagbog og sættæller"
     },
     "no": {
-      "promotionalText": "Kontroller pauser mellom settene med ett trykk: færre distraksjoner, mer fokus og reell fremgang i styrketrening.",
-      "description": "RepBuzz er pausetimeren laget for styrketrening på gymmet.\nIkke for løping, yoga eller cardio: den er laget for vektsettene dine så du trener med rytme, fokus og kontinuitet.\n\nGjør settet ditt, trykk én gang for å starte pausen, og fortsett når tiden er ute.\nIngen konstant mobilsjekking. Ingen unødvendige avbrudd.\n\nMed RepBuzz kan du:\n- Måle pauser mellom sett raskt og presist\n- Trene med færre distraksjoner og bedre konsentrasjon\n- Lage og lagre rutiner for å gjenta økter enkelt\n- Følge fremgangen med en tydelig aktivitetsoversikt\n\nHvis du trener styrke seriøst, utgjør pausekontroll en forskjell.\nRepBuzz hjelper deg å holde det enkelt, raskt og konsekvent.\n\nTerms of Use (EULA): https://www.apple.com/legal/internet-services/itunes/dev/stdeula/\nPrivacy Policy: https://alejandroestevemaza.github.io/GymTimerPro-privacy/",
-      "keywords": "gymtimer,pause timer,styrketrening,vekter,treningsrutine,fremgang,trening",
+      "promotionalText": "Ta tiden på pausene, hold styr på settene og konsentrer deg om styrketreningen i stedet for klokka.",
+      "description": "RepBuzz er en pausetimer for styrketrening. Avslutt et sett, start nedtellingen med ett trykk og gå videre når pausen er over.\n\nStill inn pauselengden og hold oversikt over settene. Lag treningsprogrammer med planlagte sett og repetisjoner, og legg til en veiledende vekt om du vil. Se fullførte treningsøkter og følg utviklingen din.\n\nTreningsprogrammer, fremgangsoversikt og innstillinger er gratis. RepBuzz Pro fjerner den daglige grensen for å starte pausetimeren mellom sett. Du trenger ingen RepBuzz-konto.\n\nBruksvilkår (EULA):\nhttps://www.apple.com/legal/internet-services/itunes/dev/stdeula/\n\nPersonvernerklæring:\nhttps://alejandroestevemaza.github.io/GymTimerPro-privacy/",
+      "keywords": "styrketrening,hantler,muskelvekst,repetisjoner,treningsprogram,nedtelling,fremgang",
       "supportUrl": "https://alejandro-esteve.com/",
       "marketingUrl": "https://alejandro-esteve.com/",
-      "name": "RepBuzz",
-      "subtitle": "Pausetimer for gymsett"
+      "name": "RepBuzz: Pausetimer",
+      "subtitle": "Treningsdagbok og settteller"
+    },
+    "ja": {
+      "promotionalText": "筋トレのセット間休憩を計り、セット数を確認。時計ではなく次のセットに集中できます。",
+      "description": "RepBuzzは筋力トレーニング用の休憩タイマーです。セットが終わったらワンタップでカウントダウンを開始し、休憩が終わったらトレーニングに戻れます。\n\n休憩時間を設定し、何セット目かを確認できます。ルーティンに目標のセット数と回数を設定し、必要に応じて目安の重量も保存できます。完了したトレーニングを振り返り、継続の記録を確認できます。\n\nルーティン、進捗の確認、設定は無料です。RepBuzz Proではセット間の休憩タイマーを開始できる1日あたりの回数制限がなくなります。RepBuzzアカウントは不要です。\n\n利用規約（EULA）：\nhttps://www.apple.com/legal/internet-services/itunes/dev/stdeula/\n\nプライバシーポリシー：\nhttps://alejandroestevemaza.github.io/GymTimerPro-privacy/",
+      "keywords": "筋力トレーニング,ウェイト,ダンベル,筋肥大,メニュー,インターバル,重量",
+      "supportUrl": "https://alejandro-esteve.com/",
+      "marketingUrl": "https://alejandro-esteve.com/",
+      "name": "RepBuzz: 筋トレ休憩タイマー",
+      "subtitle": "トレーニング記録とセットカウンター"
+    },
+    "ko": {
+      "promotionalText": "세트 사이 휴식 시간을 재고 세트 수를 확인하세요. 시계 대신 다음 세트에 집중할 수 있습니다.",
+      "description": "RepBuzz는 근력 운동용 휴식 타이머입니다. 세트가 끝나면 한 번 눌러 카운트다운을 시작하고, 휴식이 끝나면 운동을 이어가세요.\n\n휴식 시간을 설정하고 현재 세트를 확인하세요. 루틴에 목표 세트 수와 반복 횟수를 정하고, 필요하면 목표 중량도 저장할 수 있습니다. 완료한 운동을 확인하고 꾸준히 운동한 기록을 살펴보세요.\n\n루틴, 진행 상황 확인, 설정은 무료입니다. RepBuzz Pro는 세트 사이 휴식 타이머를 시작하는 일일 횟수 제한을 없애 줍니다. RepBuzz 계정은 필요하지 않습니다.\n\n이용 약관(EULA):\nhttps://www.apple.com/legal/internet-services/itunes/dev/stdeula/\n\n개인정보 처리방침:\nhttps://alejandroestevemaza.github.io/GymTimerPro-privacy/",
+      "keywords": "근력 운동,웨이트,헬스장,덤벨 운동,근비대,운동 루틴,반복 횟수",
+      "supportUrl": "https://alejandro-esteve.com/",
+      "marketingUrl": "https://alejandro-esteve.com/",
+      "name": "RepBuzz: 세트 사이 휴식 타이머",
+      "subtitle": "운동 기록과 세트 카운터"
+    },
+    "zh-Hans": {
+      "promotionalText": "给组间休息计时，随时查看当前组数。不用反复看时间，专心练好下一组。",
+      "description": "RepBuzz 是为力量训练设计的组间休息计时器。完成一组后，轻点即可开始倒计时；休息结束后继续下一组。\n\n你可以设置休息时长、查看当前组数，并在训练计划中保存目标组数、次数和可选的参考重量。回顾已完成的训练，了解自己的训练进度。\n\n训练计划、进度查看和设置均可免费使用。RepBuzz Pro 取消每天启动组间休息计时器的次数限制。无需注册 RepBuzz 账号。\n\n使用条款（EULA）：\nhttps://www.apple.com/legal/internet-services/itunes/dev/stdeula/\n\n隐私政策：\nhttps://alejandroestevemaza.github.io/GymTimerPro-privacy/",
+      "keywords": "力量举,增肌训练,健身房,哑铃训练,举重训练,训练计划,倒计时",
+      "supportUrl": "https://alejandro-esteve.com/",
+      "marketingUrl": "https://alejandro-esteve.com/",
+      "name": "RepBuzz：组间休息计时器",
+      "subtitle": "力量训练日志与组数统计"
+    },
+    "hi": {
+      "promotionalText": "सेट के बीच आराम का समय तय करें, सेट गिनें और बार-बार घड़ी देखने के बजाय अपने वर्कआउट पर ध्यान दें।",
+      "description": "RepBuzz स्ट्रेंथ ट्रेनिंग के लिए रेस्ट टाइमर है। सेट पूरा होने पर एक टैप से उलटी गिनती शुरू करें और आराम का समय पूरा होते ही अगला सेट करें।\n\nआराम की अवधि चुनें और देखें कि आपका कौन सा सेट चल रहा है। रूटीन में तय सेट और रेप्स रखें और चाहें तो लक्ष्य वज़न भी जोड़ें। पूरे किए गए वर्कआउट देखें और अपनी प्रगति पर नज़र रखें।\n\nरूटीन, प्रगति और सेटिंग्स मुफ्त हैं। RepBuzz Pro सेट के बीच रेस्ट टाइमर शुरू करने की रोज़ की सीमा हटाता है। RepBuzz खाता बनाना ज़रूरी नहीं है।\n\nउपयोग की शर्तें (EULA):\nhttps://www.apple.com/legal/internet-services/itunes/dev/stdeula/\n\nगोपनीयता नीति:\nhttps://alejandroestevemaza.github.io/GymTimerPro-privacy/",
+      "keywords": "वज़न,रेप्स,रूटीन,स्ट्रेंथ,प्रगति",
+      "supportUrl": "https://alejandro-esteve.com/",
+      "marketingUrl": "https://alejandro-esteve.com/",
+      "name": "RepBuzz: जिम रेस्ट टाइमर",
+      "subtitle": "वर्कआउट लॉग और सेट काउंटर"
     }
   }
 }
