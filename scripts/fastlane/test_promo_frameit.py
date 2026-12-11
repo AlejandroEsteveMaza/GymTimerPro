@@ -4,6 +4,7 @@ import contextlib
 import io
 import json
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -57,15 +58,25 @@ class PromoTests(unittest.TestCase):
         invalid = copy.deepcopy(self.config)
         invalid["screens"][0]["sha256"] = "0" * 64
         with tempfile.TemporaryDirectory() as folder:
-            config = Path(folder) / "invalid.json"
+            root = Path(folder)
+            project = root / "GymTimerPro.xcodeproj/project.pbxproj"
+            project.parent.mkdir()
+            project.write_text(f"MARKETING_VERSION = {invalid['version']};\n"
+                               f"CURRENT_PROJECT_VERSION = {invalid['build']};\n")
+            source = Path(invalid["screens"][0]["source"])
+            (root / source).parent.mkdir(parents=True)
+            shutil.copyfile(self.root / source, root / source)
+            config = root / "invalid.json"
             config.write_text(json.dumps(invalid))
+            before = {path.relative_to(root) for path in root.rglob("*")}
             result = subprocess.run([sys.executable, "-B", str(SPEC.origin),
-                                     "--design-config", str(config), "--check-only"],
+                                     "--design-config", str(config),
+                                     "--project-root", folder, "--check-only"],
                                     capture_output=True, text=True)
             self.assertNotEqual(result.returncode, 0)
             self.assertEqual(result.stdout, "")
             self.assertIn("Unverified or changed source: 02_Timer", result.stderr)
-            self.assertEqual(list(Path(folder).iterdir()), [config])
+            self.assertEqual({path.relative_to(root) for path in root.rglob("*")}, before)
 
     def test_frameit_partial_failure_exports_nothing(self):
         with tempfile.TemporaryDirectory() as folder:
