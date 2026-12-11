@@ -32,6 +32,25 @@ struct StoreKitAccessPolicy {
     struct Snapshot {
         var evidence: [Evidence]
         var complete: Bool
+        private(set) var unresolvedDeadlines: [Date] = []
+
+        mutating func record(_ item: Evidence, resolved: Bool) {
+            if resolved {
+                evidence.append(item)
+            } else if let deadline = item.validUntil {
+                // Used solely to schedule a reread; never an access grant.
+                unresolvedDeadlines.append(deadline)
+            }
+            complete = complete && resolved
+        }
+
+        func crossedDeadline(startedAt: Date, now: Date) -> Bool {
+            let crossed = { (deadline: Date) in startedAt < deadline && deadline <= now }
+            return unresolvedDeadlines.contains(where: crossed) || evidence.contains { item in
+                guard !item.revokedOrUpgraded, let deadline = item.validUntil else { return false }
+                return crossed(deadline)
+            }
+        }
     }
 
     struct ReadRetry {
@@ -75,8 +94,11 @@ struct StoreKitAccessPolicy {
         }.min()
     }
 
-    mutating func reconcile(_ snapshot: Snapshot, including updates: [Evidence] = [], now: Date) {
-        let currentUpdates = requiresFreshRead ? [] : updates
+    mutating func reconcile(
+        _ snapshot: Snapshot, including updates: [Evidence] = [],
+        includingCheckout checkout: [Evidence] = [], now: Date
+    ) {
+        let currentUpdates = (requiresFreshRead ? [] : updates) + checkout
         if snapshot.complete { requiresFreshRead = false }
         let evidence = (snapshot.evidence + currentUpdates).filter { Self.productIDs.contains($0.productID) }
         for item in evidence where item.revokedOrUpgraded {

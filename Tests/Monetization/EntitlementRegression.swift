@@ -124,6 +124,26 @@ struct EntitlementRegression {
         correction.reconcile(.init(evidence: [], complete: false),
                              including: [checkout], now: date(110))
         check(!correction.isPro, "buffered pre-correction delivery cannot replace a verified rescan")
+        let freshCheckout = transaction(43, signed: 110, expires: 1_000)
+        correction.reconcile(.init(evidence: [], complete: true),
+                             includingCheckout: [freshCheckout], now: date(110))
+        check(correction.grantsAccess(for: freshCheckout),
+              "a verified checkout started after rebasing can precede StoreKit indexing")
+
+        let lastPaidRead = Policy.Snapshot(evidence: [monthly], complete: true)
+        check(lastPaidRead.crossedDeadline(startedAt: date(199), now: date(200)),
+              "a read that crossed expiry requires a new grace lookup")
+        check(!lastPaidRead.crossedDeadline(startedAt: date(200), now: date(201)),
+              "a read started at expiry does not repeatedly trigger a boundary read")
+        var unresolvedGrace = Policy.Snapshot(evidence: [], complete: true)
+        unresolvedGrace.record(monthly, resolved: false)
+        check(unresolvedGrace.crossedDeadline(startedAt: date(199), now: date(200)),
+              "an unresolved grace read still records its signed paid boundary for an immediate reread")
+        var boundary = Policy()
+        boundary.reconcile(lastPaidRead, now: date(199))
+        boundary.reconcile(unresolvedGrace, now: date(200))
+        check(boundary.state == .unknown && !boundary.isPro,
+              "a retained paid boundary is not grace evidence")
 
         var retry = Policy.ReadRetry()
         check(retry.takeDelay() == 2 && retry.takeDelay() == 5 && retry.takeDelay() == 10 && retry.takeDelay() == nil,

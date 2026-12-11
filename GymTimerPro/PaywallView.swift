@@ -126,12 +126,10 @@ struct PaywallView: View {
     }
 
     private var selectedProduct: Product? {
-        if let selectedProductID, let selected = purchaseManager.proProductsByID[selectedProductID] {
-            return selected
-        }
         return PaywallPlanDefaults.defaultProductID(
             availableIDs: orderedProducts.map(\.id),
-            annualProductID: PurchaseManager.annualProductID
+            annualProductID: PurchaseManager.annualProductID,
+            preferredID: selectedProductID
         ).flatMap { purchaseManager.proProductsByID[$0] }
     }
 
@@ -307,9 +305,9 @@ struct PaywallView: View {
         let badge = product.id == annualProduct?.id ? annualSavingsBadge : nil
 
         return Button {
-            guard !isSelected else { return }
+            guard selectedProductID != product.id else { return }
             selectedProductID = product.id
-            invalidateEligibility()
+            if !isSelected { invalidateEligibility() }
         } label: {
             VStack(alignment: .leading, spacing: 8) {
                 HStack(alignment: .top, spacing: 10) {

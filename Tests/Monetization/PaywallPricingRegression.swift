@@ -24,6 +24,9 @@ enum PaywallPricingRegression {
               == monthly.productID, "the only available product is the fallback")
         check(PaywallPlanDefaults.defaultProductID(availableIDs: [], annualProductID: annual.productID)
               == nil, "empty catalog has no default")
+        check(PaywallPlanDefaults.defaultProductID(availableIDs: [annual.productID, monthly.productID],
+                                                   annualProductID: annual.productID, preferredID: monthly.productID)
+              == monthly.productID, "retry does not change an explicitly selected monthly plan")
         let annualOffer = Policy.Offer(isFree: true, period: .init(value: 2, unit: .week), periodCount: 1)
         let monthlyOffer = Policy.Offer(isFree: true, period: .init(value: 3, unit: .day), periodCount: 2)
         let paidOffer = Policy.Offer(isFree: false, period: .init(value: 2, unit: .week), periodCount: 1)

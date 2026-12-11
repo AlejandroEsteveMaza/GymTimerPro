@@ -1,7 +1,10 @@
 import Foundation
 
 enum PaywallPlanDefaults {
-    static func defaultProductID(availableIDs: [String], annualProductID: String) -> String? {
+    static func defaultProductID(availableIDs: [String], annualProductID: String, preferredID: String? = nil) -> String? {
+        if let preferredID, availableIDs.contains(preferredID) {
+            return preferredID
+        }
         if availableIDs.contains(annualProductID) {
             return annualProductID
         }
