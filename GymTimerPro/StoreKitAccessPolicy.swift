@@ -34,6 +34,19 @@ struct StoreKitAccessPolicy {
         var complete: Bool
     }
 
+    struct ReadRetry {
+        private var attempts = 0
+
+        mutating func takeDelay() -> Int? {
+            let delays = [2, 5, 10]
+            guard attempts < delays.count else { return nil }
+            defer { attempts += 1 }
+            return delays[attempts]
+        }
+
+        mutating func reset() { attempts = 0 }
+    }
+
     // StoreKit's verified on-device entitlements also work offline. If the
     // result is indeterminate, only this session's verified evidence can carry
     // access, for 24 hours at most and never past signed expiry (or Apple grace).
@@ -50,21 +63,52 @@ struct StoreKitAccessPolicy {
     private var grants: [UInt64: Grant] = [:]
     // Keep signed ordering even after the corresponding grant expires.
     private var latestSignedDates: [UInt64: Date] = [:]
+    private var propagationDeadlines: [UInt64: Date] = [:]
+    private var observedInSnapshot: Set<UInt64> = []
     private var invalidatedIDs: Set<UInt64> = []
+    private var requiresFreshRead = false
     private(set) var state: State = .unknown
     var isPro: Bool { state == .verifiedAccess || state == .offlineAccess }
-    var nextDeadline: Date? { grants.values.map(\.effectiveDeadline).min() }
+    var nextDeadline: Date? {
+        grants.map { id, grant in
+            min(grant.effectiveDeadline, propagationDeadlines[id] ?? .distantFuture)
+        }.min()
+    }
 
     mutating func reconcile(_ snapshot: Snapshot, including updates: [Evidence] = [], now: Date) {
-        let evidence = (snapshot.evidence + updates).filter { Self.productIDs.contains($0.productID) }
+        let currentUpdates = requiresFreshRead ? [] : updates
+        if snapshot.complete { requiresFreshRead = false }
+        let evidence = (snapshot.evidence + currentUpdates).filter { Self.productIDs.contains($0.productID) }
         for item in evidence where item.revokedOrUpgraded {
             invalidatedIDs.insert(item.id)
             grants[item.id] = nil
+            propagationDeadlines[item.id] = nil
         }
 
+        for item in snapshot.evidence where Self.productIDs.contains(item.productID) {
+            observedInSnapshot.insert(item.id)
+            propagationDeadlines[item.id] = nil
+        }
+        for item in currentUpdates where Self.productIDs.contains(item.productID) && !item.revokedOrUpgraded {
+            guard !observedInSnapshot.contains(item.id), !invalidatedIDs.contains(item.id),
+                  latestSignedDates[item.id] == nil, let until = item.validUntil, until > now
+            else { continue }
+            // Direct verified delivery can precede StoreKit's entitlement index.
+            propagationDeadlines[item.id] = min(until, now.addingTimeInterval(30))
+        }
+        for (id, deadline) in propagationDeadlines where deadline <= now {
+            grants[id] = nil
+        }
+        propagationDeadlines = propagationDeadlines.filter { $0.value > now }
+
         var next = snapshot.complete ? [:] : grants
+        if snapshot.complete {
+            for id in propagationDeadlines.keys {
+                next[id] = grants[id]
+            }
+        }
         for id in next.keys {
-            next[id]?.current = false
+            next[id]?.current = snapshot.complete && propagationDeadlines[id] != nil
         }
 
         // Take the newest signed version per transaction; a lagging snapshot
@@ -94,12 +138,23 @@ struct StoreKitAccessPolicy {
         guard Self.productIDs.contains(evidence.productID), evidence.revokedOrUpgraded else { return }
         invalidatedIDs.insert(evidence.id)
         grants[evidence.id] = nil
+        propagationDeadlines[evidence.id] = nil
         advance(to: now)
+    }
+
+    mutating func requireFreshReadAfterClockCorrection() {
+        requiresFreshRead = true
+        grants.removeAll()
+        propagationDeadlines.removeAll()
+        state = .unknown
     }
 
     mutating func advance(to now: Date) {
         let otherwise: State = state == .verifiedNoAccess ? .verifiedNoAccess : .unknown
-        grants = grants.filter { $0.value.effectiveDeadline > now }
+        grants = grants.filter { id, grant in
+            grant.effectiveDeadline > now && (propagationDeadlines[id] ?? .distantFuture) > now
+        }
+        propagationDeadlines = propagationDeadlines.filter { $0.value > now }
         publishState(otherwise: otherwise)
     }
 

@@ -51,12 +51,12 @@ struct MainTabView: View {
         .onChange(of: scenePhase) { _, newPhase in
             if newPhase == .active {
                 alertReadinessChecker.check()
-                Task { await purchaseManager.reconcileEntitlements() }
+                Task { await purchaseManager.reconcileOnActivation() }
             }
         }
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.significantTimeChangeNotification)) { _ in
             guard scenePhase == .active else { return }
-            Task { await purchaseManager.reconcileEntitlements() }
+            Task { await purchaseManager.reconcileOnActivation() }
         }
     }
 }

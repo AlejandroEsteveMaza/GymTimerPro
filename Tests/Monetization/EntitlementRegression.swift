@@ -42,6 +42,10 @@ struct EntitlementRegression {
         access.reconcile(.init(evidence: [], complete: true), including: [monthly], now: date(100))
         check(access.state == .verifiedAccess && access.isPro && access.grantsAccess(for: monthly),
               "verified monthly checkout is delivered even if the snapshot has not caught up")
+        access.reconcile(.init(evidence: [], complete: true), now: date(101))
+        check(access.isPro, "a second lagging read does not undo a just-verified purchase")
+        access.reconcile(.init(evidence: [], complete: true), now: date(130))
+        check(!access.isPro, "the checkout propagation bridge is bounded")
         access.reconcile(.init(evidence: [annual], complete: true), now: date(100))
         check(access.state == .verifiedAccess && access.isPro && access.grantsAccess(for: annual),
               "annual current entitlement preserves existing Pro independently of checkout")
@@ -102,6 +106,30 @@ struct EntitlementRegression {
         check(!expiryOrdering.isPro, "newer expired evidence removes access")
         expiryOrdering.reconcile(.init(evidence: [olderGrant], complete: true), now: date(202))
         check(!expiryOrdering.isPro, "an older snapshot cannot restore expired access")
+
+        var clockCorrection = Policy()
+        clockCorrection.reconcile(.init(evidence: [olderGrant], complete: true), now: date(100))
+        clockCorrection.advance(to: date(500))
+        clockCorrection.requireFreshReadAfterClockCorrection()
+        clockCorrection.reconcile(.init(evidence: [], complete: false), now: date(105))
+        check(!clockCorrection.isPro, "clock correction never revives a cached grant")
+        clockCorrection.reconcile(.init(evidence: [olderGrant], complete: true), now: date(105))
+        check(clockCorrection.isPro, "fresh verified evidence can restore the paid grant on corrected time")
+
+        var correction = Policy()
+        let checkout = transaction(42, signed: 100, expires: 1_000)
+        correction.reconcile(.init(evidence: [], complete: true),
+                             including: [checkout], now: date(100))
+        correction.requireFreshReadAfterClockCorrection()
+        correction.reconcile(.init(evidence: [], complete: false),
+                             including: [checkout], now: date(110))
+        check(!correction.isPro, "buffered pre-correction delivery cannot replace a verified rescan")
+
+        var retry = Policy.ReadRetry()
+        check(retry.takeDelay() == 2 && retry.takeDelay() == 5 && retry.takeDelay() == 10 && retry.takeDelay() == nil,
+              "unknown reads retry without indefinite polling")
+        retry.reset()
+        check(retry.takeDelay() == 2, "a foreground or established read starts a new bounded retry window")
 
         var delivery = StoreKitDelivery()
         check(!delivery.begin(transaction(productID: "unrelated")), "verified unrelated product is never accepted for delivery or finish")

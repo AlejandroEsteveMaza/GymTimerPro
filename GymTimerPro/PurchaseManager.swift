@@ -33,6 +33,8 @@ final class PurchaseManager: ObservableObject {
     private var delivery = StoreKitDelivery()
     private var updatesTask: Task<Void, Never>?
     private var reconciliationTask: Task<Void, Never>?
+    private var readRetryTask: Task<Void, Never>?
+    private var readRetry = StoreKitAccessPolicy.ReadRetry()
     private var expiryTask: Task<Void, Never>?
     private var scheduledDeadline: Date?
     private var catalogTask: Task<Void, Never>?
@@ -47,6 +49,7 @@ final class PurchaseManager: ObservableObject {
     private var pendingCheckout: PendingCheckout?
     private var restoring = false
     private var updatesToReconcile: [StoreKitAccessPolicy.Evidence] = []
+    private var entitlementGeneration = UUID()
 
     init(startTasks: Bool = true) {
         monitorsEntitlements = startTasks
@@ -69,6 +72,7 @@ final class PurchaseManager: ObservableObject {
     deinit {
         updatesTask?.cancel()
         expiryTask?.cancel()
+        readRetryTask?.cancel()
     }
 
     func loadProducts(force: Bool = false) async {
@@ -114,6 +118,22 @@ final class PurchaseManager: ObservableObject {
         }
         reconciliationTask = task
         await task.value
+    }
+
+    func reconcileOnActivation() async {
+        readRetry.reset()
+        let systemTime = Date.now
+        if entitlementTime().timeIntervalSince(systemTime) > 60 {
+            // Recover from a previously observed forward wall-clock jump.
+            // Rebase only when asking StoreKit for fresh evidence, never by
+            // extending a cached grant against the corrected device time.
+            wallAnchor = systemTime
+            clockAnchor = clock.now
+            entitlementGeneration = UUID()
+            updatesToReconcile.removeAll()
+            access.requireFreshReadAfterClockCorrection()
+        }
+        await reconcileEntitlements()
     }
 
     func purchase(
@@ -199,7 +219,14 @@ final class PurchaseManager: ObservableObject {
 
     private func deliver(_ transaction: Transaction) async {
         guard Self.proProductIDs.contains(transaction.productID) else { return }
+        let generation = entitlementGeneration
         let (evidence, resolved) = await normalized(transaction)
+        // A pre-correction grant cannot stand in for the new StoreKit read.
+        // Own terminal updates are safe to remove immediately in either epoch.
+        guard generation == entitlementGeneration || evidence.revokedOrUpgraded else {
+            await reconcileEntitlements()
+            return
+        }
         guard delivery.begin(evidence) else {
             await reconciliationTask?.value
             return
@@ -210,7 +237,9 @@ final class PurchaseManager: ObservableObject {
         publishAccess()
         if resolved { updatesToReconcile.append(evidence) }
         await reconcileEntitlements()
-        if !resolved, !access.grantsAccess(for: evidence) {
+        let needsGrant = !evidence.revokedOrUpgraded
+            && (!resolved || (evidence.validUntil.map { $0 > entitlementTime() } ?? false))
+        if needsGrant, !access.grantsAccess(for: evidence) {
             delivery.leaveUnfinished(evidence)
             return
         }
@@ -222,14 +251,16 @@ final class PurchaseManager: ObservableObject {
     private func readAndApplyEntitlements() async {
         defer { reconciliationTask = nil }
         while true {
+            let generation = entitlementGeneration
             let updateCount = updatesToReconcile.count
             let snapshot = await readCurrentEntitlements()
             // A transaction arrived during this read. Retake the snapshot and
             // include all verified updates so an older response cannot win.
-            guard updatesToReconcile.count == updateCount else { continue }
+            guard generation == entitlementGeneration, updatesToReconcile.count == updateCount else { continue }
             access.reconcile(snapshot, including: updatesToReconcile, now: entitlementTime())
             updatesToReconcile.removeAll()
             publishAccess()
+            scheduleReadRetry(ifUnresolved: !snapshot.complete && accessState == .unknown)
             return
         }
     }
@@ -327,6 +358,23 @@ final class PurchaseManager: ObservableObject {
             self.expiryTask = nil
             self.reevaluateAccess()
             if self.reconciliationTask == nil { await self.reconcileEntitlements() }
+        }
+    }
+
+    private func scheduleReadRetry(ifUnresolved unresolved: Bool) {
+        guard monitorsEntitlements else { return }
+        if !unresolved {
+            readRetryTask?.cancel()
+            readRetryTask = nil
+            readRetry.reset()
+            return
+        }
+        guard readRetryTask == nil, let delay = readRetry.takeDelay() else { return }
+        readRetryTask = Task { [weak self] in
+            do { try await Task.sleep(for: .seconds(delay)) } catch { return }
+            guard let self, !Task.isCancelled else { return }
+            self.readRetryTask = nil
+            await self.reconcileEntitlements()
         }
     }
 }

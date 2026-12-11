@@ -129,7 +129,11 @@ final class LocalStoreKitAudit: XCTestCase {
         capture("paywall-load-failed", element: retry, app: app)
         try await session.setSimulatedError(nil, forAPI: .loadProducts)
         retry.tap()
-        XCTAssertTrue(element("paywallPurchaseButton", app).waitForExistence(timeout: 15))
+        let checkout = element("paywallPurchaseButton", app)
+        let enabled = XCTNSPredicateExpectation(
+            predicate: NSPredicate { _, _ in checkout.exists && checkout.isEnabled }, object: nil
+        )
+        await fulfillment(of: [enabled], timeout: 15)
     }
 
     @MainActor func testCancellationLeavesCheckoutAvailable() async throws {
