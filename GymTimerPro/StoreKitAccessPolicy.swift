@@ -27,6 +27,7 @@ struct StoreKitAccessPolicy {
         var signedAt: Date
         var validUntil: Date?
         var revokedOrUpgraded = false
+        var graceUntil: Date?
     }
 
     struct Snapshot {
@@ -44,6 +45,10 @@ struct StoreKitAccessPolicy {
             complete = complete && resolved
         }
 
+        mutating func recordPaid(_ item: Evidence) {
+            record(item, resolved: item.revokedOrUpgraded || item.validUntil != nil)
+        }
+
         func crossedDeadline(startedAt: Date, now: Date) -> Bool {
             let crossed = { (deadline: Date) in startedAt < deadline && deadline <= now }
             return unresolvedDeadlines.contains(where: crossed) || evidence.contains { item in
@@ -51,6 +56,44 @@ struct StoreKitAccessPolicy {
                 return crossed(deadline)
             }
         }
+    }
+
+    enum DeliverySource: Equatable {
+        case checkout
+        case listener
+    }
+
+    mutating func applyVerifiedDelivery(_ item: Evidence, source: DeliverySource, now: Date) {
+        let isCheckout = source == .checkout
+        reconcile(.init(evidence: [], complete: false),
+                  including: isCheckout ? [] : [item], includingCheckout: isCheckout ? [item] : [],
+                  now: now, observesInventory: false)
+    }
+
+    mutating func applyVerifiedGrace(for paid: Evidence, until: Date, now: Date) {
+        guard currentInventory[paid.id] == paid, latestSignedDates[paid.id] == paid.signedAt,
+              !invalidatedIDs.contains(paid.id), let expiry = paid.validUntil,
+              until > max(expiry, now) else { return }
+        var evidence = paid
+        evidence.graceUntil = until
+        grants[paid.id] = Grant(evidence: evidence, deadline: until,
+                               fallbackDeadline: min(until, now.addingTimeInterval(24 * 60 * 60)), current: true)
+        publishState(otherwise: .unknown)
+    }
+
+    mutating func applyVerifiedGraceEnd(for paid: Evidence, now: Date) {
+        guard currentInventory[paid.id] == paid, latestSignedDates[paid.id] == paid.signedAt,
+              !invalidatedIDs.contains(paid.id), let expiry = paid.validUntil, expiry <= now else { return }
+        noGrace[paid.id] = paid
+        grants[paid.id] = nil
+        advance(to: now)
+        publishInventoryState(now: now)
+    }
+
+    mutating func applyVerifiedRevocation(_ terminal: Evidence, now: Date) {
+        guard terminal.revokedOrUpgraded else { return }
+        invalidate(terminal, now: now)
+        publishInventoryState(now: now)
     }
 
     struct ReadRetry {
@@ -80,6 +123,9 @@ struct StoreKitAccessPolicy {
     }
 
     private var grants: [UInt64: Grant] = [:]
+    private var currentInventory: [UInt64: Evidence] = [:]
+    private var inventoryComplete = false
+    private var noGrace: [UInt64: Evidence] = [:]
     // Keep signed ordering even after the corresponding grant expires.
     private var latestSignedDates: [UInt64: Date] = [:]
     private var propagationDeadlines: [UInt64: Date] = [:]
@@ -96,20 +142,35 @@ struct StoreKitAccessPolicy {
 
     mutating func reconcile(
         _ snapshot: Snapshot, including updates: [Evidence] = [],
-        includingCheckout checkout: [Evidence] = [], now: Date
+        includingCheckout checkout: [Evidence] = [], now: Date, observesInventory: Bool = true
     ) {
-        let currentUpdates = (requiresFreshRead ? [] : updates) + checkout
+        let currentUpdates = ((requiresFreshRead ? [] : updates) + checkout).filter { item in
+            // A successful delivery can seed the index bridge once. Seeing
+            // that same unindexed observation later does not renew the bridge.
+            item.revokedOrUpgraded || observedInSnapshot.contains(item.id) ||
+                (latestSignedDates[item.id].map { item.signedAt > $0 } ?? true)
+        }
         if snapshot.complete { requiresFreshRead = false }
         let evidence = (snapshot.evidence + currentUpdates).filter { Self.productIDs.contains($0.productID) }
         for item in evidence where item.revokedOrUpgraded {
             invalidatedIDs.insert(item.id)
             grants[item.id] = nil
             propagationDeadlines[item.id] = nil
+            noGrace[item.id] = nil
         }
 
-        for item in snapshot.evidence where Self.productIDs.contains(item.productID) {
-            observedInSnapshot.insert(item.id)
-            propagationDeadlines[item.id] = nil
+        if observesInventory {
+            inventoryComplete = snapshot.complete
+            currentInventory.removeAll(keepingCapacity: true)
+            for item in snapshot.evidence where Self.productIDs.contains(item.productID) &&
+                !item.revokedOrUpgraded && !invalidatedIDs.contains(item.id) {
+                if currentInventory[item.id].map({ $0.signedAt <= item.signedAt }) ?? true {
+                    currentInventory[item.id] = item
+                }
+                observedInSnapshot.insert(item.id)
+                propagationDeadlines[item.id] = nil
+            }
+            noGrace = noGrace.filter { currentInventory[$0.key] == $0.value }
         }
         for item in currentUpdates where Self.productIDs.contains(item.productID) && !item.revokedOrUpgraded {
             guard !observedInSnapshot.contains(item.id), !invalidatedIDs.contains(item.id),
@@ -129,8 +190,10 @@ struct StoreKitAccessPolicy {
                 next[id] = grants[id]
             }
         }
-        for id in next.keys {
-            next[id]?.current = snapshot.complete && propagationDeadlines[id] != nil
+        if observesInventory {
+            for id in next.keys {
+                next[id]?.current = snapshot.complete && propagationDeadlines[id] != nil
+            }
         }
 
         // Take the newest signed version per transaction; a lagging snapshot
@@ -145,6 +208,13 @@ struct StoreKitAccessPolicy {
                 continue
             }
             latestSignedDates[item.id] = item.signedAt
+            if let retained = grants[item.id], retained.evidence.graceUntil != nil,
+               retained.evidence.signedAt == item.signedAt,
+               retained.evidence.validUntil == item.validUntil,
+               retained.effectiveDeadline > now {
+                next[item.id] = retained
+                continue
+            }
             if let deadline = item.validUntil, deadline > now {
                 next[item.id] = Grant(evidence: item, deadline: deadline,
                                       fallbackDeadline: min(deadline, now.addingTimeInterval(24 * 60 * 60)), current: true)
@@ -153,13 +223,15 @@ struct StoreKitAccessPolicy {
             }
         }
         grants = next.filter { $0.value.effectiveDeadline > now }
-        publishState(otherwise: snapshot.complete ? .verifiedNoAccess : .unknown)
+        publishInventoryState(now: now)
     }
 
     mutating func invalidate(_ evidence: Evidence, now: Date) {
         guard Self.productIDs.contains(evidence.productID), evidence.revokedOrUpgraded else { return }
         invalidatedIDs.insert(evidence.id)
         grants[evidence.id] = nil
+        currentInventory[evidence.id] = nil
+        noGrace[evidence.id] = nil
         propagationDeadlines[evidence.id] = nil
         advance(to: now)
     }
@@ -167,6 +239,9 @@ struct StoreKitAccessPolicy {
     mutating func requireFreshReadAfterClockCorrection() {
         requiresFreshRead = true
         grants.removeAll()
+        currentInventory.removeAll()
+        inventoryComplete = false
+        noGrace.removeAll()
         propagationDeadlines.removeAll()
         state = .unknown
     }
@@ -184,6 +259,25 @@ struct StoreKitAccessPolicy {
         !evidence.revokedOrUpgraded && grants[evidence.id]?.evidence.productID == evidence.productID
     }
 
+    func hasVerifiedGrace(for evidence: Evidence, now: Date) -> Bool {
+        guard let grant = grants[evidence.id], grant.evidence.signedAt == evidence.signedAt,
+              let grace = grant.evidence.graceUntil else { return false }
+        return grace > now
+    }
+
+    func shouldReadGrace(for paid: Evidence, now: Date) -> Bool {
+        guard currentInventory[paid.id] == paid, !invalidatedIDs.contains(paid.id),
+              noGrace[paid.id] != paid, let expiry = paid.validUntil else { return false }
+        // Continue checking even while grace grants access: a verified
+        // terminal status can arrive before currentEntitlements catches up.
+        return expiry.timeIntervalSince(now) <= 20
+    }
+
+    func needsGraceRetry(for paid: Evidence, now: Date) -> Bool {
+        shouldReadGrace(for: paid, now: now) && (paid.validUntil ?? .distantFuture) <= now &&
+            !hasVerifiedGrace(for: paid, now: now)
+    }
+
     func transactionIDs(for productID: String) -> Set<UInt64> {
         Set(grants.values.filter { $0.evidence.productID == productID }.map(\.evidence.id))
     }
@@ -194,6 +288,11 @@ struct StoreKitAccessPolicy {
         } else {
             state = grants.isEmpty ? otherwise : .offlineAccess
         }
+    }
+
+    private mutating func publishInventoryState(now: Date) {
+        let unresolved = currentInventory.values.contains { needsGraceRetry(for: $0, now: now) }
+        publishState(otherwise: inventoryComplete && !unresolved ? .verifiedNoAccess : .unknown)
     }
 }
 
@@ -217,6 +316,10 @@ struct StoreKitDelivery {
         let key = Key(evidence)
         return StoreKitAccessPolicy.productIDs.contains(evidence.productID)
             && !completed.contains(key) && inFlight.insert(key).inserted
+    }
+
+    func isDelivering(_ evidence: StoreKitAccessPolicy.Evidence) -> Bool {
+        inFlight.contains(Key(evidence))
     }
 
     mutating func finished(_ evidence: StoreKitAccessPolicy.Evidence) {

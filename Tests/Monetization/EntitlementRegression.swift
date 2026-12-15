@@ -145,6 +145,61 @@ struct EntitlementRegression {
         check(boundary.state == .unknown && !boundary.isPro,
               "a retained paid boundary is not grace evidence")
 
+        var transition = Policy()
+        var paidInventory = Policy.Snapshot(evidence: [], complete: true)
+        paidInventory.recordPaid(monthly)
+        transition.reconcile(paidInventory, now: date(195))
+        check(transition.isPro && transition.nextDeadline == date(200),
+              "apply signed paid access before waiting for grace")
+        transition.applyVerifiedGrace(for: monthly, until: date(250), now: date(199))
+        var graceInventory = Policy.Snapshot(evidence: [], complete: true)
+        graceInventory.recordPaid(monthly)
+        transition.reconcile(graceInventory, now: date(200))
+        check(transition.isPro && transition.nextDeadline == date(250),
+              "the same paid transaction in inventory cannot overwrite verified grace")
+        check(transition.shouldReadGrace(for: monthly, now: date(200)),
+              "verified grace does not stop reading status for terminal changes")
+        var revokedDuringGrace = transition
+        revokedDuringGrace.applyVerifiedRevocation(transaction(revoked: true), now: date(201))
+        revokedDuringGrace.reconcile(graceInventory, now: date(202))
+        check(revokedDuringGrace.state == .verifiedNoAccess && !revokedDuringGrace.isPro,
+              "a verified status revocation wins over lagging paid inventory")
+        transition.advance(to: date(250))
+        check(!transition.isPro, "grace itself ends at its verified deadline")
+        transition.reconcile(.init(evidence: [], complete: true), now: date(251))
+        transition.applyVerifiedGrace(for: monthly, until: date(270), now: date(251))
+        check(!transition.isPro, "a late grace lookup cannot restore inventory that is no longer current")
+        transition.reconcile(graceInventory, now: date(200))
+        check(transition.state == .unknown && !transition.isPro,
+              "inventory at paid expiry without a verified grace date does not extend access")
+        var confirmedExpiry = transition
+        confirmedExpiry.applyVerifiedGraceEnd(for: monthly, now: date(200))
+        confirmedExpiry.reconcile(graceInventory, now: date(201))
+        check(confirmedExpiry.state == .verifiedNoAccess &&
+              !confirmedExpiry.needsGraceRetry(for: monthly, now: date(201)),
+              "a verified expired status settles the same paid inventory without retrying as unknown")
+        transition.invalidate(transaction(revoked: true), now: date(200))
+        transition.applyVerifiedGrace(for: monthly, until: date(250), now: date(200))
+        check(!transition.isPro, "a delayed verified grace response cannot undo revocation")
+
+        var crossClock = Policy()
+        let startedBeforeRebase = Policy.DeliverySource.checkout
+        crossClock.requireFreshReadAfterClockCorrection()
+        crossClock.reconcile(.init(evidence: [], complete: false),
+                             including: [monthly], now: date(110))
+        check(!crossClock.isPro, "queued listener evidence cannot satisfy the post-rebase read")
+        crossClock.applyVerifiedDelivery(freshCheckout, source: startedBeforeRebase, now: date(110))
+        check(crossClock.grantsAccess(for: freshCheckout),
+              "the newly verified checkout result is accepted even if checkout started before rebasing")
+
+        var delayedCheckout = Policy()
+        delayedCheckout.requireFreshReadAfterClockCorrection()
+        delayedCheckout.applyVerifiedDelivery(freshCheckout, source: .checkout, now: date(110))
+        delayedCheckout.advance(to: date(140))
+        delayedCheckout.reconcile(.init(evidence: [], complete: true),
+                                  includingCheckout: [freshCheckout], now: date(141))
+        check(!delayedCheckout.isPro, "a delayed empty read cannot replay checkout beyond the 30-second bridge")
+
         var retry = Policy.ReadRetry()
         check(retry.takeDelay() == 2 && retry.takeDelay() == 5 && retry.takeDelay() == 10 && retry.takeDelay() == nil,
               "unknown reads retry without indefinite polling")

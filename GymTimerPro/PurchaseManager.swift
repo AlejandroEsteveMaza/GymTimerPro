@@ -52,6 +52,7 @@ final class PurchaseManager: ObservableObject {
     private var restoring = false
     private var updatesToReconcile: [(evidence: StoreKitAccessPolicy.Evidence, freshCheckout: Bool)] = []
     private var entitlementGeneration = UUID()
+    private var graceReads: [UInt64: (evidence: StoreKitAccessPolicy.Evidence, task: Task<Void, Never>)] = [:]
 
     init(startTasks: Bool = true) {
         monitorsEntitlements = startTasks
@@ -75,6 +76,7 @@ final class PurchaseManager: ObservableObject {
         updatesTask?.cancel()
         expiryTask?.cancel()
         readRetryTask?.cancel()
+        graceReads.values.forEach { $0.task.cancel() }
     }
 
     func loadProducts(force: Bool = false) async {
@@ -133,6 +135,8 @@ final class PurchaseManager: ObservableObject {
             clockAnchor = clock.now
             entitlementGeneration = UUID()
             updatesToReconcile.removeAll()
+            graceReads.values.forEach { $0.task.cancel() }
+            graceReads.removeAll()
             access.requireFreshReadAfterClockCorrection()
         }
         await reconcileEntitlements()
@@ -193,11 +197,12 @@ final class PurchaseManager: ObservableObject {
         using action: @MainActor (Product) async throws -> Product.PurchaseResult
     ) async -> CheckoutState {
         let previousTransactions = access.transactionIDs(for: product.id)
-        let purchaseGeneration = entitlementGeneration
         do {
             switch try await action(product) {
             case .success(.verified(let transaction)) where transaction.productID == product.id:
-                await deliver(transaction, purchaseGeneration: purchaseGeneration)
+                // This verified result has just arrived, even when the checkout
+                // sheet opened before the clock was corrected.
+                await deliver(transaction, source: .checkout)
                 return access.transactionIDs(for: product.id).contains(transaction.id) ? .confirmed : .failed
             case .success:
                 await reconcileEntitlements()
@@ -220,20 +225,16 @@ final class PurchaseManager: ObservableObject {
         }
     }
 
-    private func deliver(_ transaction: Transaction, purchaseGeneration: UUID? = nil) async {
+    private func deliver(_ transaction: Transaction, source: StoreKitAccessPolicy.DeliverySource = .listener) async {
         guard Self.proProductIDs.contains(transaction.productID) else { return }
-        let generation = entitlementGeneration
-        let (evidence, resolved) = await normalized(transaction)
-        // A pre-correction grant cannot stand in for the new StoreKit read.
-        // Own terminal updates are safe to remove immediately in either epoch.
-        guard generation == entitlementGeneration || evidence.revokedOrUpgraded else {
-            await reconcileEntitlements()
-            return
-        }
-        let freshCheckout = purchaseGeneration == entitlementGeneration
+        let evidence = Self.evidence(for: transaction)
+        let resolved = evidence.revokedOrUpgraded || evidence.validUntil != nil
+        let freshCheckout = source == .checkout
         guard delivery.begin(evidence) else {
             if freshCheckout, resolved, !evidence.revokedOrUpgraded, !access.grantsAccess(for: evidence),
-               reconciliationTask != nil {
+               delivery.isDelivering(evidence) {
+                access.applyVerifiedDelivery(evidence, source: source, now: entitlementTime())
+                publishAccess()
                 updatesToReconcile.append((evidence, true))
                 await reconcileEntitlements()
             } else {
@@ -244,6 +245,9 @@ final class PurchaseManager: ObservableObject {
 
         // A verified terminal update takes effect before waiting on any read.
         access.invalidate(evidence, now: entitlementTime())
+        if freshCheckout && !evidence.revokedOrUpgraded {
+            access.applyVerifiedDelivery(evidence, source: source, now: entitlementTime())
+        }
         publishAccess()
         if resolved { updatesToReconcile.append((evidence, freshCheckout)) }
         await reconcileEntitlements()
@@ -264,7 +268,7 @@ final class PurchaseManager: ObservableObject {
             let generation = entitlementGeneration
             let updateCount = updatesToReconcile.count
             let startedAt = entitlementTime()
-            let snapshot = await readCurrentEntitlements()
+            let (snapshot, transactions) = await readCurrentEntitlements()
             // A transaction arrived during this read. Retake the snapshot and
             // include all verified updates so an older response cannot win.
             guard generation == entitlementGeneration, updatesToReconcile.count == updateCount else { continue }
@@ -276,66 +280,91 @@ final class PurchaseManager: ObservableObject {
                              now: now)
             updatesToReconcile.removeAll()
             publishAccess()
-            scheduleReadRetry(ifUnresolved: !snapshot.complete &&
-                              (accessState == .unknown || !snapshot.unresolvedDeadlines.isEmpty))
+            scheduleGraceReads(transactions, now: now)
+            let incompleteRead = !snapshot.complete && (accessState == .unknown || !snapshot.unresolvedDeadlines.isEmpty)
+            let awaitingGrace = transactions.values.contains { transaction in
+                access.needsGraceRetry(for: Self.evidence(for: transaction), now: now)
+            }
+            scheduleReadRetry(ifUnresolved: incompleteRead || awaitingGrace)
             return
         }
     }
 
-    private func readCurrentEntitlements() async -> StoreKitAccessPolicy.Snapshot {
+    private func readCurrentEntitlements() async -> (StoreKitAccessPolicy.Snapshot, [UInt64: Transaction]) {
         var snapshot = StoreKitAccessPolicy.Snapshot(evidence: [], complete: true)
+        var transactions: [UInt64: Transaction] = [:]
         // This StoreKit sequence does not throw. An empty completed sequence
         // describes the local StoreKit view, not a successful network check.
         for await result in Transaction.currentEntitlements {
             switch result {
             case .verified(let transaction) where Self.proProductIDs.contains(transaction.productID):
-                let (evidence, resolved) = await normalized(transaction, preflightGrace: true)
-                snapshot.record(evidence, resolved: resolved)
+                snapshot.recordPaid(Self.evidence(for: transaction))
+                if transactions[transaction.id].map({ $0.signedDate <= transaction.signedDate }) ?? true {
+                    transactions[transaction.id] = transaction
+                }
             case .unverified(let transaction, _) where Self.proProductIDs.contains(transaction.productID):
                 snapshot.complete = false
             default:
                 break
             }
         }
-        return snapshot
+        return (snapshot, transactions)
     }
 
-    private func normalized(
-        _ transaction: Transaction, preflightGrace: Bool = false
-    ) async -> (StoreKitAccessPolicy.Evidence, resolved: Bool) {
-        var evidence = StoreKitAccessPolicy.Evidence(
+    private static func evidence(for transaction: Transaction) -> StoreKitAccessPolicy.Evidence {
+        StoreKitAccessPolicy.Evidence(
             id: transaction.id, productID: transaction.productID, signedAt: transaction.signedDate,
             validUntil: transaction.expirationDate, revokedOrUpgraded: transaction.revocationDate != nil || transaction.isUpgraded
         )
-        guard !evidence.revokedOrUpgraded else { return (evidence, true) }
-        guard let expiry = evidence.validUntil else { return (evidence, false) }
-        let timeUntilExpiry = expiry.timeIntervalSince(entitlementTime())
-        guard timeUntilExpiry <= (preflightGrace ? 20 : 0) else { return (evidence, true) }
-
-        // A verified Apple grace deadline can extend an otherwise expired
-        // transaction; billing retry by itself never does.
-        guard let status = await transaction.subscriptionStatus,
-              case .verified(let latest) = status.transaction, latest.id == transaction.id else {
-            return (evidence, paidPeriodStillActive(until: expiry))
-        }
-        if latest.revocationDate != nil || latest.isUpgraded {
-            evidence.revokedOrUpgraded = true
-            return (evidence, true)
-        }
-        if status.state == .inGracePeriod {
-            guard case .verified(let renewal) = status.renewalInfo,
-                  let graceExpiry = renewal.gracePeriodExpirationDate else {
-                return (evidence, paidPeriodStillActive(until: expiry))
-            }
-            evidence.validUntil = max(expiry, graceExpiry)
-        }
-        return (evidence, true)
     }
 
-    private func paidPeriodStillActive(until expiry: Date) -> Bool {
-        if expiry > entitlementTime() { return true }
-        logger.notice("Verified subscription grace status is unresolved after paid expiry.")
-        return false
+    private func scheduleGraceReads(_ transactions: [UInt64: Transaction], now: Date) {
+        for (id, read) in graceReads where transactions[id].map(Self.evidence(for:)) != read.evidence {
+            read.task.cancel()
+            graceReads[id] = nil
+        }
+        let generation = entitlementGeneration
+        for transaction in transactions.values {
+            let paid = Self.evidence(for: transaction)
+            guard graceReads[paid.id] == nil, access.shouldReadGrace(for: paid, now: now),
+                  let expiry = paid.validUntil else { continue }
+            let task = Task { [weak self] in
+                let status = await transaction.subscriptionStatus
+                guard let self, !Task.isCancelled, self.entitlementGeneration == generation else { return }
+                self.graceReads[paid.id] = nil
+                let now = self.entitlementTime()
+                if let status, case .verified(let latest) = status.transaction,
+                   latest.id == paid.id, latest.productID == paid.productID, latest.signedDate >= paid.signedAt {
+                    let evidence = Self.evidence(for: latest)
+                    if evidence.revokedOrUpgraded {
+                        self.access.applyVerifiedRevocation(evidence, now: now)
+                        self.publishAccess()
+                        return
+                    }
+                    if case .verified(let renewal) = status.renewalInfo {
+                        if status.state == .inGracePeriod, let grace = renewal.gracePeriodExpirationDate {
+                            if grace > now {
+                                self.access.applyVerifiedGrace(for: paid, until: grace, now: now)
+                            } else {
+                                self.access.applyVerifiedGraceEnd(for: paid, now: now)
+                            }
+                            self.publishAccess()
+                            return
+                        }
+                        if (status.state == .expired || status.state == .inBillingRetryPeriod),
+                           renewal.gracePeriodExpirationDate == nil {
+                            self.access.applyVerifiedGraceEnd(for: paid, now: now)
+                            self.publishAccess()
+                            return
+                        }
+                    }
+                }
+                if expiry <= now {
+                    self.logger.notice("Verified subscription grace status is unresolved after paid expiry.")
+                }
+            }
+            graceReads[paid.id] = (paid, task)
+        }
     }
 
     private func entitlementTime() -> Date {
