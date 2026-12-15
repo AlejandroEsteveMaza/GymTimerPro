@@ -28,7 +28,7 @@ Forecast: roughly 700 authored lines across two independently reviewable StoreKi
 - T4 — S3–S4, S7–S11 — inline correction to the shared entitlement flow and deterministic tests; `193b117`, `fa6e919`; partial, native validation rejected the bounded correction. Risk: items 2/4 (paid-access decisions and asynchronous ordering).
 - T5 — S4–S6, S10–S12 — final local QA, independent verification, diagnostic/report readback and authorized Sandbox only; partial, final local checkout passed for both SKUs but critical checks remain.
 - T6 — S13–S14 — inline, one StoreKit delivery correction and two regressions; partial: both requested defects verified, new critical regression reported before further edits. Risk: items 2/4 (paid access and asynchronous ordering).
-- T7 — S14–S15 — inline, same-ID signed-version grace guard only; implemented and verified by directed checks, with real Sandbox proof outstanding. Risk: item 2 (paid access).
+- T7 — S14–S15 — inline, same-ID signed-version grace guard only; source `04c683c`, directed checks and native review complete; real Sandbox proof outstanding. Risk: item 2 (paid access).
 
 ## Log
 
@@ -496,3 +496,7 @@ Mantén todas las restricciones anteriores, incluida la revisión de la versión
 - **Passed on this source:** monthly and annual checkout with a verified local preflight, ineligible monthly checkout, catalog retry, payment denial and pending recovery. Direct `.xcode` renewal, expiry and refund also passed; that test injects verified transactions and does not prove signed grace during same-ID inventory lag.
 - **Not established on this source:** eligible annual trial terms, cancellation and pending approval (initial Free badge not found), and Restore (Settings not reached). Annual without preflight skipped before tapping when the sentinel was absent. The observed failures are not attributed to this narrow patch without causal evidence.
 - The same-ID blocker is closed in deterministic and independently directed checks. This candidate may enter **Apple Sandbox validation**, not distribution. Use the existing manual runbook with a dedicated iPhone and authorized Sandbox tester; explicitly exercise verified grace and post-grace expiry, along with checkout, trial eligibility, cancellation, restore, renewal/revocation and the previously documented Sandbox-only redemption path. No Apple account or submission was accessed by this work.
+
+### L24 — Review closure for `04c683c`
+
+Native review `review-766333addaa72b11` approved the scoped candidate. Its exact acknowledgement succeeded (`gentle-ai.review-acknowledged/v1`, authority consumed). No blockers or correction were opened. One informational finding notes that the retained regression uses a shorter signed deadline than the 30-second bridge. The separate independent long-grace probe verified the original cutoff under repeated stale reads; it remains verification evidence rather than a new source change. This technical outcome is not Sandbox proof or distribution approval.
