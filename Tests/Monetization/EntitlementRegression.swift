@@ -17,7 +17,7 @@ struct EntitlementRegression {
                  validUntil: expires.map(date), revokedOrUpgraded: revoked)
     }
 
-    static func main() {
+    @MainActor static func main() async {
         var failures: [String] = []
         var count = 0
         func check(_ condition: @autoclosure () -> Bool, _ rule: String) {
@@ -232,6 +232,38 @@ struct EntitlementRegression {
               "same-ID revocation is not a duplicate, even while renewal is in flight")
         delivery.leaveUnfinished(renewed)
         check(delivery.begin(renewed), "an unresolved delivery is not permanently deduplicated and can be retried")
+
+        let olderPaid = transaction(80, signed: 100, expires: 1_000)
+        let newerExpiry = transaction(80, signed: 200, expires: 290)
+        let otherPaid = transaction(81, productID: "premium_yearly", signed: 100, expires: 1_000)
+        let terminal = transaction(81, productID: "premium_yearly", signed: 300, revoked: true)
+        let laggingInventory = Policy.Snapshot(evidence: [olderPaid, otherPaid], complete: true)
+        var terminalPolicy = Policy()
+        terminalPolicy.reconcile(laggingInventory, now: date(250))
+        let graceReads = StoreKitGraceDeliveryReads()
+        let (started, notification) = AsyncStream<Void>.makeStream()
+        var allowGraceToReturn: CheckedContinuation<Void, Never>?
+        let listener = Task { @MainActor in
+            let graceTask = graceReads.submit(newerExpiry, observe: {
+                terminalPolicy.observeVerifiedPaidExpiry(newerExpiry, now: date(300))
+            }, resolve: {
+                await withCheckedContinuation { continuation in
+                    allowGraceToReturn = continuation
+                    notification.yield(())
+                }
+            })
+            terminalPolicy.applyVerifiedRevocation(terminal, now: date(300))
+            await graceTask?.value
+        }
+        var graceStarted = started.makeAsyncIterator()
+        _ = await graceStarted.next()
+        terminalPolicy.reconcile(laggingInventory, now: date(300))
+        check(!terminalPolicy.grantsAccess(for: olderPaid),
+              "apply signed paid expiry despite an unresolved grace lookup and lagging inventory")
+        check(!terminalPolicy.grantsAccess(for: otherPaid),
+              "process a later verified revocation while the listener's grace lookup is suspended")
+        allowGraceToReturn?.resume()
+        await listener.value
 
         if !failures.isEmpty {
             for failure in failures { FileHandle.standardError.write(Data("FAIL: \(failure)\n".utf8)) }

@@ -75,12 +75,31 @@ struct StoreKitAccessPolicy {
                   now: now, observesInventory: false)
     }
 
-    mutating func applyVerifiedGrace(for paid: Evidence, until: Date, now: Date) {
-        guard currentInventory[paid.id] == paid, latestSignedDates[paid.id] == paid.signedAt,
+    mutating func observeVerifiedPaidExpiry(_ paid: Evidence, now: Date) -> Bool {
+        guard Self.productIDs.contains(paid.productID), !paid.revokedOrUpgraded,
+              !invalidatedIDs.contains(paid.id), let expiry = paid.validUntil, expiry <= now,
+              latestSignedDates[paid.id].map({ $0 <= paid.signedAt }) ?? true else { return false }
+        latestSignedDates[paid.id] = paid.signedAt
+        if grants[paid.id]?.evidence.signedAt != paid.signedAt || !hasVerifiedGrace(for: paid, now: now) {
+            grants[paid.id] = nil
+            propagationDeadlines[paid.id] = nil
+        }
+        advance(to: now)
+        return true
+    }
+
+    mutating func applyVerifiedGrace(for paid: Evidence, until: Date, now: Date, delivery: DeliverySource? = nil) {
+        guard latestSignedDates[paid.id] == paid.signedAt,
               !invalidatedIDs.contains(paid.id), let expiry = paid.validUntil,
               until > max(expiry, now) else { return }
+        if currentInventory[paid.id] != paid {
+            guard let delivery, !requiresFreshRead || delivery == .checkout,
+                  !observedInSnapshot.contains(paid.id), propagationDeadlines[paid.id] == nil else { return }
+            propagationDeadlines[paid.id] = min(until, now.addingTimeInterval(30))
+        }
         var evidence = paid
         evidence.graceUntil = until
+        noGrace[paid.id] = nil
         grants[paid.id] = Grant(evidence: evidence, deadline: until,
                                fallbackDeadline: min(until, now.addingTimeInterval(24 * 60 * 60)), current: true)
         publishState(otherwise: .unknown)
@@ -298,6 +317,39 @@ struct StoreKitAccessPolicy {
     private mutating func publishInventoryState(now: Date) {
         let unresolved = currentInventory.values.contains { needsGraceRetry(for: $0, now: now) }
         publishState(otherwise: inventoryComplete && !unresolved ? .verifiedNoAccess : .unknown)
+    }
+}
+
+@MainActor
+final class StoreKitGraceDeliveryReads {
+    private var reads: [UInt64: (signedAt: Date, task: Task<Void, Never>)] = [:]
+
+    func submit(
+        _ paid: StoreKitAccessPolicy.Evidence, observe: () -> Bool, resolve: @escaping @MainActor () async -> Void
+    ) -> Task<Void, Never>? {
+        guard observe() else { return nil }
+        if let read = reads[paid.id], read.signedAt >= paid.signedAt { return read.task }
+        cancel(paid.id)
+        let task = Task { [weak self] in
+            guard !Task.isCancelled else { return }
+            await resolve()
+            if !Task.isCancelled { self?.reads[paid.id] = nil }
+        }
+        reads[paid.id] = (paid.signedAt, task)
+        return task
+    }
+
+    func cancel(_ id: UInt64) {
+        reads.removeValue(forKey: id)?.task.cancel()
+    }
+
+    func cancelAll() {
+        for read in reads.values { read.task.cancel() }
+        reads.removeAll()
+    }
+
+    deinit {
+        for read in reads.values { read.task.cancel() }
     }
 }
 

@@ -53,6 +53,7 @@ final class PurchaseManager: ObservableObject {
     private var updatesToReconcile: [(evidence: StoreKitAccessPolicy.Evidence, freshCheckout: Bool)] = []
     private var entitlementGeneration = UUID()
     private var graceReads: [UInt64: (evidence: StoreKitAccessPolicy.Evidence, task: Task<Void, Never>)] = [:]
+    private let deliveryGraceReads = StoreKitGraceDeliveryReads()
 
     init(startTasks: Bool = true) {
         monitorsEntitlements = startTasks
@@ -137,6 +138,7 @@ final class PurchaseManager: ObservableObject {
             updatesToReconcile.removeAll()
             graceReads.values.forEach { $0.task.cancel() }
             graceReads.removeAll()
+            deliveryGraceReads.cancelAll()
             access.requireFreshReadAfterClockCorrection()
         }
         await reconcileEntitlements()
@@ -227,23 +229,27 @@ final class PurchaseManager: ObservableObject {
 
     private func deliver(_ transaction: Transaction, source: StoreKitAccessPolicy.DeliverySource = .listener) async {
         guard Self.proProductIDs.contains(transaction.productID) else { return }
-        let generation = entitlementGeneration
-        var evidence = Self.evidence(for: transaction)
-        var resolved = evidence.revokedOrUpgraded || evidence.validUntil != nil
+        let evidence = Self.evidence(for: transaction)
         if !evidence.revokedOrUpgraded, let expiry = evidence.validUntil, expiry <= entitlementTime() {
-            // An expired paid proof cannot grant access. Check this verified
-            // delivery even when the entitlement index has not caught up.
-            switch await Self.verifiedGraceStatus(of: transaction, paid: evidence) {
-            case .grace(let deadline): evidence.graceUntil = deadline
-            case .revoked(let terminal): evidence = terminal
-            case .ended: break
-            case .unresolved: resolved = false
-            }
-            guard generation == entitlementGeneration || evidence.revokedOrUpgraded else {
-                await reconcileEntitlements()
-                return
-            }
+            let generation = entitlementGeneration
+            let read = deliveryGraceReads.submit(evidence, observe: {
+                let accepted = access.observeVerifiedPaidExpiry(evidence, now: entitlementTime())
+                publishAccess()
+                return accepted
+            }, resolve: { [weak self] in
+                let status = await Self.verifiedGraceStatus(of: transaction, paid: evidence)
+                guard let self, !Task.isCancelled, self.entitlementGeneration == generation else { return }
+                await self.completeExpiredDelivery(transaction, paid: evidence, status: status, source: source)
+            })
+            // Only a checkout waiting on its own result may join this lookup.
+            // The serial update listener must keep consuming terminal events.
+            if source == .checkout { await read?.value }
+            return
         }
+        if evidence.revokedOrUpgraded {
+            deliveryGraceReads.cancel(evidence.id)
+        }
+        let resolved = evidence.revokedOrUpgraded || evidence.validUntil != nil
         let freshCheckout = source == .checkout
         guard delivery.begin(evidence) else {
             if freshCheckout, resolved, !evidence.revokedOrUpgraded, !access.grantsAccess(for: evidence),
@@ -275,6 +281,40 @@ final class PurchaseManager: ObservableObject {
         // Publish access (or removal) before finishing any owned transaction.
         await transaction.finish()
         delivery.finished(evidence)
+    }
+
+    private func completeExpiredDelivery(
+        _ transaction: Transaction, paid: StoreKitAccessPolicy.Evidence,
+        status: GraceStatus, source: StoreKitAccessPolicy.DeliverySource
+    ) async {
+        let now = entitlementTime()
+        switch status {
+        case .unresolved:
+            return // Signed expiry already applied; leave the delivery unfinished.
+        case .revoked(let terminal):
+            access.applyVerifiedRevocation(terminal, now: now)
+        case .ended:
+            access.applyVerifiedGraceEnd(for: paid, now: now)
+        case .grace(let grace):
+            guard delivery.begin(paid) else { return }
+            if grace > now {
+                access.applyVerifiedGrace(for: paid, until: grace, now: now, delivery: source)
+            } else {
+                access.applyVerifiedGraceEnd(for: paid, now: now)
+            }
+            publishAccess()
+            if grace > now && !access.grantsAccess(for: paid) {
+                delivery.leaveUnfinished(paid)
+                return
+            }
+            await transaction.finish()
+            delivery.finished(paid)
+            return
+        }
+        publishAccess()
+        guard delivery.begin(paid) else { return }
+        await transaction.finish()
+        delivery.finished(paid)
     }
 
     private func readAndApplyEntitlements() async {
