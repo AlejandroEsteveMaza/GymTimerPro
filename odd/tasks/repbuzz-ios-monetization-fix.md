@@ -10,12 +10,20 @@ Forecast: roughly 700 authored lines across two independently reviewable StoreKi
 - S4 — “Añade pruebas de regresión contra el código de producción real o adaptadores inyectables del mismo.” Preserve the quota and reset policy; distinguish Xcode, Sandbox and checkout evidence.
 - S5 — “Comprueba que sigue activa y que el código actualizado puede reconocer correctamente un canje externo.” GET metadata only; never expose or generate redeemable codes.
 - S6 — “No modificar ni cancelar la revisión de 1.3.2 (build 5).” Preserve all restrictions in L1; report readiness honestly, including requested diagnostic states.
+- S7 — “Evita que la consulta del periodo de gracia retrase la concesión de acceso Pro cuando ya existe un derecho de pago válido y verificado.”
+- S8 — “Corrige la reconciliación durante la transición al periodo de gracia, utilizando exclusivamente evidencia verificada de StoreKit.” “No prolongues el acceso más allá del último vencimiento verificado sin nueva evidencia válida.”
+- S9 — “Resuelve el reconocimiento de compras iniciadas antes de un ajuste del reloj y verificadas posteriormente.” “Conserva las protecciones frente a transacciones obsoletas, revocaciones, caducidad y cambios de reloj.”
+- S10 — “Añade pruebas de regresión deterministas para cada bloqueo, reproduciendo los fallos antes de corregirlos.” “Ejecuta las pruebas completas de acceso, precios, limitador, localizaciones y compilación Release.”
+- S11 — “Repite las pruebas de StoreKit Testing sobre el candidato final, diferenciando checkout real del entorno de pruebas e inyección de derechos de acceso.” “Solicita una revisión técnica independiente centrada en los bloqueos pendientes.”
+- S12 — “Si existe un dispositivo y una cuenta Sandbox autorizados, ejecuta el procedimiento documentado, incluyendo compra mensual y anual, prueba elegible, cancelación, restauración, renovación, caducidad y canje externo. Identifica los requisitos que necesiten intervención manual o autorización adicional.”
 
 ## Tasks
 
 - T1 — S2–S4 — delegated StoreKit writer; independent parallel source surface; `dd06187`, `a256e2a`, `faeca46`; partial, targeted review rejected the bounded correction.
 - T2 — S1–S4, S6 — delegated paywall, settings and copy writer; independent parallel source surface; `dd06187`, `faeca46`; partial, eligible-trial and Restore runtime evidence outstanding.
 - T3 — S4–S6 — inline QA, actual limiter, read-only offer check, screenshots and report; partial, with three native captures and Sandbox outstanding.
+- T4 — S3–S4, S7–S11 — inline correction to the shared entitlement flow and deterministic tests; `193b117`, `fa6e919`; partial, native validation rejected the bounded correction. Risk: items 2/4 (paid-access decisions and asynchronous ordering).
+- T5 — S4–S6, S10–S12 — final local QA, independent verification, diagnostic/report readback and authorized Sandbox only; partial, final local checkout passed for both SKUs but critical checks remain.
 
 ## Log
 
@@ -312,5 +320,105 @@ No dedicated Sandbox account or device session was supplied for this maintenance
 3. Cancel the confirmation sheet; verify no purchase and usable paywall. Try an interrupted purchase on a dedicated tester via **App Store Connect → Users and Access → Sandbox → Interrupt Purchases for This Tester**; re-open or foreground after resolving and verify entitlement. Record a Sandbox interruption separately from a card rejection. For local declined/pending cases, use Xcode StoreKit Testing error simulation and Ask to Buy, then check approval and reconciliation.
 4. With an active Sandbox entitlement, remove only the test installation, reinstall with the same test account, and verify startup access and Settings → Restore. Accelerate renewal using the tester's **Subscription Renewal Rate**. Verify renewal preserves Pro, cancellation of future renewal preserves it until the effective end, and expiry/revocation removes it without requiring a restart. Disconnect/reconnect the test device to verify the documented offline window and that a transient failure isn't reported as verified Free.
 5. In a separate authorized test setup, use a **Sandbox-only** code for a new/expired Sandbox tester (current offer inventory reports zero). Redeem outside the app with Apple's Sandbox redemption controls; verify the existing monthly product and no auto-renew transition, first launch and already-open/foreground reconciliation, restore after reinstall, and eventual expiry. Use an accelerated or forced Xcode expiry separately from Sandbox evidence. Never create or distribute a production code to verify the maintenance build and do not include code strings in captures or logs.
+6. On an authorized Sandbox setup where billing grace is already enabled and a test renewal can enter it, verify Pro while the paid deadline is valid, then verify the signed grace deadline and expiry on the same account. If StoreKit cannot return a verified grace deadline, it must not grant access beyond the last verified date. Record the scenario as unverified if the existing test configuration cannot produce it; do not change production grace, prices or offers to run this check.
 
 Apple reference: [Sandbox tester settings](https://developer.apple.com/help/app-store-connect/test-in-app-purchases/manage-sandbox-apple-account-settings/) and [subscription offer codes](https://developer.apple.com/help/app-store-connect/manage-subscriptions/set-up-subscription-offer-codes/).
+
+### L10 — User request, 2026-12-15
+
+ # RepBuzz iOS — Cierre de bloqueos de monetización StoreKit
+
+Continúa el trabajo existente en `feat/repbuzz-monetization`, utilizando como fuente de verdad:
+
+`odd/tasks/repbuzz-ios-monetization-fix.md`
+
+No reinicies la implementación ni repitas las correcciones ya realizadas.
+
+## Objetivo
+
+Resolver los bloqueos de StoreKit identificados en la última revisión técnica y preparar el candidato final para las pruebas de Apple Sandbox.
+
+## Tareas
+
+1. Evita que la consulta del periodo de gracia retrase la concesión de acceso Pro cuando ya existe un derecho de pago válido y verificado.
+2. Corrige la reconciliación durante la transición al periodo de gracia, utilizando exclusivamente evidencia verificada de StoreKit.
+3. Resuelve el reconocimiento de compras iniciadas antes de un ajuste del reloj y verificadas posteriormente.
+4. Conserva las protecciones frente a transacciones obsoletas, revocaciones, caducidad y cambios de reloj.
+5. No prolongues el acceso más allá del último vencimiento verificado sin nueva evidencia válida.
+6. Añade pruebas de regresión deterministas para cada bloqueo, reproduciendo los fallos antes de corregirlos.
+7. Ejecuta las pruebas completas de acceso, precios, limitador, localizaciones y compilación Release.
+8. Repite las pruebas de StoreKit Testing sobre el candidato final, diferenciando checkout real del entorno de pruebas e inyección de derechos de acceso.
+9. Solicita una revisión técnica independiente centrada en los bloqueos pendientes.
+10. Si existe un dispositivo y una cuenta Sandbox autorizados, ejecuta el procedimiento documentado, incluyendo compra mensual y anual, prueba elegible, cancelación, restauración, renovación, caducidad y canje externo. Identifica los requisitos que necesiten intervención manual o autorización adicional.
+
+## Restricciones
+
+- No modificar ni cancelar la revisión existente de la versión 1.3.2 (build 5).
+- No subir compilaciones ni publicar versiones.
+- No modificar precios, productos, promociones ni límite Free.
+- No modificar ASO, iconos ni capturas promocionales.
+- No instalar Firebase ni crear un backend.
+- No generar códigos promocionales de producción.
+- No realizar compras con dinero real.
+
+## Entregable
+
+Actualiza `odd/tasks/repbuzz-ios-monetization-fix.md` con los commits, regresiones, resultados de revisión, capturas de diagnóstico y pruebas pendientes.
+
+Distingue las pruebas ejecutadas sobre el candidato final de aquellas ejecutadas sobre versiones anteriores.
+
+No declares la actualización lista para distribución mientras persistan bloqueos técnicos o falten comprobaciones críticas de compra y acceso.
+
+### L11 — Closure candidate and deterministic checks
+
+- Baseline `4281a5a`, unchanged branch and existing implementation. The regression harness went RED on three assertions (3/49): a near-expiry paid transaction waiting on grace, a late grace read restoring removed inventory, and a just-verified checkout sharing the buffered-listener restriction after a clock rebase.
+- The inventory pass applies the signed paid deadline and publishes it before any subscription-status await. The per-transaction grace lookup is asynchronous, bound to the current inventory, transaction version and clock generation. Only verified matching StoreKit transaction and renewal evidence may extend the paid deadline. Paid-only observations of the same transaction do not erase already-verified grace. An unresolved status with no signed grace date remains unknown at the paid deadline; a bounded retry does not extend access on its own.
+- A selected-product `.success(.verified(...))` result is a new observation when it arrives, regardless of when the sheet opened. It follows the existing bounded propagation bridge and delivery deduplication rather than being treated as an older buffered listener event. Terminal evidence still invalidates immediately; the clock rebase still clears old snapshots, pending updates and grace reads.
+- Candidate checks: production-policy entitlement suite **51/51**, pricing suite **22/22**, production limiter (16 starts/17th blocked, Pro bypass, both date transitions), iOS policy/manager typecheck, and whitespace check passed. All **15 localizations** passed plist lint, presence and format signatures for the 20 changed monetization keys. `git diff --exit-code 4281a5a` on localized resources, limiter, StoreKit fixture, project settings and ASO source showed no change.
+- Release and full StoreKit Testing are running on the current source, not the previous correction. No authorized Sandbox device/account was supplied; the existing runbook and external redemption authorization boundary remain in force.
+
+### L12 — Closure run: Xcode 27.1 / iOS 27.1
+
+- Unsigned generic-device Release passed, exit 0. The StoreKit UI suite ran the two candidate production source files from L11 byte-for-byte, with a scratch-only StoreKit test catalog (`premium_yearly` sentinel `$11.37`); it did not use an Apple Sandbox account. The full audit exited 65 with 5 passed, 4 failed and 1 skipped.
+- **UI checkout:** Ask to Buy approval granted Pro; pending recovery replayed no payment; a simulated denial granted no Pro and left no transactions. The immediate annual checkout skipped before tapping because it could not see the local sentinel. The monthly eligibility flow stopped before tapping at its initial Free-state assertion. Neither run establishes a failed payment. Cancellation tapped the CTA but did not observe the expected cancellation message. Restore did not reach the Settings control. Eligible trial did not produce visible trial terms before checkout. Catalog failure and retry passed.
+- **Direct local entitlement injection:** The Xcode-only off-device transaction scenario passed renewal, expiry and refunded access removal. This is not a UI checkout, Apple Sandbox order, or external offer-code redemption. The suite did not create an Apple-verified billing grace period.
+- [Catalog failure](monetization-fix-assets/paywall-closure-catalog.png) and [pending purchase](monetization-fix-assets/paywall-closure-pending.png) are real diagnostic captures from this run. The older captures remain historical. The annual and monthly SKU-only checks run separately with a verified `.xcode` seed, require a clean transaction inventory before tapping, and require a new transaction for the intended SKU after checkout.
+
+### L13 — Independent review and correction batch
+
+- Independent verification against `4281a5a` confirmed paid access was published before a suspended status lookup. The controlled status probes then reproduced three regressions on L11/L12: status revocation was missed during verified grace, conclusive expiry remained unknown, and a delayed empty inventory read could replay a directly verified checkout after its 30-second bridge. The review did not use an Apple device or claim approval.
+- One bounded correction keeps status reads active during grace, accepts verified conclusive expiry/revocation for matching evidence, and ignores a repeated unindexed signed observation after its first delivery. Dropping stale grant evidence does not discard verified terminal changes. Unresolved status remains bounded and does not grant access.
+- The replay regression went RED (1/52) before the correction. The status polling, terminal revocation with lagging inventory and resolved-expiry cases are now tracked regressions. All **55/55** entitlement checks and the iOS policy/manager typecheck passed after correction. The independent recheck and a new Release/full StoreKit run are separate; the results in L12 apply only to the pre-correction source.
+- The independent same-blocker recheck passed **19/19**, using the production policy and current manager status methods with a controllable status feed. It verified status-only revocation with lagging inventory, the distinction between verified ended access and unverified unknown, and the 30-second bridge cutoff after clock rebase. No native StoreKit session was part of this recheck. Pricing, limiter, locale lint and protected-file comparison also passed again after correction.
+
+### L14 — `193b117`, then one bounded native correction
+
+- The narrow L11-source checkout rerun confirmed neither payment: annual stopped during `.xcode` preflight (`unknown`), and monthly stopped at the initial Free badge assertion. Neither reached the CTA.
+- The **`193b117` source** passed unsigned Release. Its 12-case fixture returned exit 65 (**5 pass / 6 fail / 1 skip**). Immediate monthly UI checkout after clearing a verified `.xcode` seed passed; annual Ask to Buy approval, catalog retry, payment denial and separately injected renewal/expiry/refund passed. Immediate annual, trial terms, cancellation, pending recovery and Restore lacked confirmation on this source. Ineligible monthly did not reach checkout. See the runbook for the remaining conditions.
+- Native review `review-a8fdc00d75f36dd8` corroborated one new gap under three lenses: a listener delivery after paid expiry might have signed grace even though current inventory has not indexed it. The bounded correction resolves status for that expired verified delivery, using the same verification helper as the nonblocking inventory grace read. It never waits on status to deliver verified unexpired paid access. Grace may seed the existing bridge only up to the earlier of the signed grace deadline and the 30-second index window; replay and stale-generation protections still apply.
+- That regression ran **2/58 RED** (grant and shorter signed deadline); after the correction all **58/58** and iOS policy/manager typecheck passed. Native validation and final-source runtime checks are separate from all earlier runs.
+
+### L15 — Review outcome on `fa6e919`
+
+- Provider lineage `review-a8fdc00d75f36dd8` ended **escalated**, not approved. Targeted validation accepted the bounded signed grace bridge for an unindexed transaction but rejected the correction because the serial update listener can suspend on that grace lookup and wait before processing a later verified revocation or upgrade. The one correction was consumed; no acknowledgement, release, or successor review was initiated.
+- A separate deterministic scratch control identified another delivery-order limitation: if an unresolved grace lookup drops the newer paid-expiry evidence, a lagging snapshot can preserve the older signed deadline. The production-policy probe printed `Signed expiry omitted: verifiedAccess; signed expiry reconciled: verifiedNoAccess`. This is a controlled comparison of the two evidence paths, not a live StoreKit result. The admitted native validation lists the serial listener issue; the scratch control is separate.
+- The remaining design requirement is to publish and order paid/terminal evidence synchronously, then resolve grace separately so it cannot block a later terminal event; apply grace only to the same current evidence and within the existing verified limits. Do not distribute or submit this candidate with the known blockers.
+- Final-source deterministic rerun: **58/58 access**, **22/22 pricing**, production limiter, locale lint and unchanged-file checks passed. Do not infer native runtime or release approval from those passes. The fresh simulator and Release rerun for `fa6e919` are separate from the `193b117` evidence.
+
+### L16 — Final-source runtime results and distribution decision
+
+The **`fa6e919` source** passed unsigned generic-device Release (exit 0). Both Swift app sources and the compiled audit harness matched the repository byte-for-byte; the fixture-only annual sentinel was not a price change in the repository or on Apple. The full `LocalStoreKitAudit` command above (Xcode 27.1, fresh iOS 27.1 simulator) exited 65 with **7 passed, 4 failed, 1 skipped**.
+
+| Check | `fa6e919` outcome |
+|---|---|
+| Annual and monthly checkout with verified local preflight | Both passed. The `.xcode` seed was cleared, the UI selected the intended product, and a new matching transaction and Pro access were observed after tapping. This is checkout in Xcode's StoreKit environment, not Apple Sandbox or a live charge. |
+| Pending approval, pending recovery and decline | Passed. Approval granted Pro, recovery did not replay payment, and decline granted no Pro. |
+| Catalog failure and retry | Passed. See [final catalog diagnostic](monetization-fix-assets/paywall-final-catalog.png) and [final pending diagnostic](monetization-fix-assets/paywall-final-pending.png). Earlier captures are labeled with their preceding runs. |
+| Direct Xcode transactions | Passed: renewal, expiry, refund and access removal. This is direct `.xcode` injection, distinct from UI checkout, billing grace and offer-code redemption. |
+| Annual without seed | Skipped before tapping because the local price sentinel was absent. The protected annual checkout above passed. |
+| Eligible annual and ineligible monthly | Failed before checkout: the trial terms and initial Free badge, respectively, were not observed. No eligible-trial PNG. |
+| Cancellation and Restore | Cancellation tapped checkout but did not show the expected cancellation message. Restore did not reach the Settings control. Neither is verified. |
+
+**Do not distribute.** The independent recheck in L13 cleared its three earlier findings, but the later native validation of `fa6e919` rejected the serial-listener regression in L15. The final simulator suite did not reproduce a verified billing-grace transition or refute that finding. The bounded review correction is exhausted. For the next maintenance pass, separate delivery of signed paid and terminal evidence from the optional grace await before repeating technical and runtime checks.
+
+No authorized device or Sandbox tester was supplied. The remaining real-store checks require a development-signed install on a dedicated iPhone, authorized Sandbox accounts in the appropriate eligibility states, and a separately authorized Sandbox-only redemption path. Run steps 1–6 above before distribution; do not generate or distribute production codes. No push, archive, signing, upload, publish, actual payment, live Apple mutation or 1.3.2 submission change was performed.

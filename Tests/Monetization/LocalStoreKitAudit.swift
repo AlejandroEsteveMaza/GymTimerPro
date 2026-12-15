@@ -107,12 +107,28 @@ final class LocalStoreKitAudit: XCTestCase {
 
     @MainActor func testAnnualCheckoutWithoutRequiringTrial() async throws {
         let session = try await localStore(verifyWithPurchase: false)
+        try await assertCheckout(productID: "premium_yearly", in: session)
+    }
+
+    @MainActor func testAnnualCheckoutWithVerifiedLocalPreflight() async throws {
+        let session = try await localStore()
+        try await assertCheckout(productID: "premium_yearly", in: session)
+    }
+
+    @MainActor func testMonthlyCheckoutWithVerifiedLocalPreflight() async throws {
+        let session = try await localStore()
+        try await assertCheckout(productID: "premium_monthly", in: session)
+    }
+
+    @MainActor private func assertCheckout(productID: String, in session: SKTestSession) async throws {
+        XCTAssertTrue(session.allTransactions().isEmpty, "A seeded transaction cannot count as checkout.")
         let app = openPaywall()
+        if productID == "premium_monthly" { openMonthlyPlan(app) }
         try localCheckoutButton(app).tap()
-        let annual = NSPredicate { _, _ in
-            session.allTransactions().contains { $0.productIdentifier == "premium_yearly" }
+        let purchase = NSPredicate { _, _ in
+            session.allTransactions().contains { $0.productIdentifier == productID }
         }
-        await fulfillment(of: [XCTNSPredicateExpectation(predicate: annual, object: nil)], timeout: 20)
+        await fulfillment(of: [XCTNSPredicateExpectation(predicate: purchase, object: nil)], timeout: 20)
         acknowledgeCheckout(app)
     }
 
