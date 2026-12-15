@@ -200,6 +200,20 @@ struct EntitlementRegression {
                                   includingCheckout: [freshCheckout], now: date(141))
         check(!delayedCheckout.isPro, "a delayed empty read cannot replay checkout beyond the 30-second bridge")
 
+        var indexLag = Policy()
+        var graceDelivery = monthly
+        graceDelivery.graceUntil = date(280)
+        indexLag.reconcile(.init(evidence: [], complete: true), including: [graceDelivery], now: date(205))
+        check(indexLag.isPro && indexLag.nextDeadline == date(235),
+              "verified listener grace bridges an inventory read that has not indexed the delivery")
+        indexLag.reconcile(.init(evidence: [], complete: true), including: [graceDelivery], now: date(236))
+        check(!indexLag.isPro, "repeated grace delivery cannot extend its bridge")
+        var shortGrace = Policy()
+        graceDelivery.graceUntil = date(210)
+        shortGrace.reconcile(.init(evidence: [], complete: true), including: [graceDelivery], now: date(205))
+        check(shortGrace.isPro && shortGrace.nextDeadline == date(210),
+              "a listener grace bridge cannot outlive the verified grace deadline")
+
         var retry = Policy.ReadRetry()
         check(retry.takeDelay() == 2 && retry.takeDelay() == 5 && retry.takeDelay() == 10 && retry.takeDelay() == nil,
               "unknown reads retry without indefinite polling")

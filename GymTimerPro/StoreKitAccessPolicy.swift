@@ -28,6 +28,11 @@ struct StoreKitAccessPolicy {
         var validUntil: Date?
         var revokedOrUpgraded = false
         var graceUntil: Date?
+
+        var verifiedDeadline: Date? {
+            guard let validUntil else { return nil }
+            return max(validUntil, graceUntil ?? validUntil)
+        }
     }
 
     struct Snapshot {
@@ -174,7 +179,7 @@ struct StoreKitAccessPolicy {
         }
         for item in currentUpdates where Self.productIDs.contains(item.productID) && !item.revokedOrUpgraded {
             guard !observedInSnapshot.contains(item.id), !invalidatedIDs.contains(item.id),
-                  latestSignedDates[item.id] == nil, let until = item.validUntil, until > now
+                  latestSignedDates[item.id] == nil, let until = item.verifiedDeadline, until > now
             else { continue }
             // Direct verified delivery can precede StoreKit's entitlement index.
             propagationDeadlines[item.id] = min(until, now.addingTimeInterval(30))
@@ -215,7 +220,7 @@ struct StoreKitAccessPolicy {
                 next[item.id] = retained
                 continue
             }
-            if let deadline = item.validUntil, deadline > now {
+            if let deadline = item.verifiedDeadline, deadline > now {
                 next[item.id] = Grant(evidence: item, deadline: deadline,
                                       fallbackDeadline: min(deadline, now.addingTimeInterval(24 * 60 * 60)), current: true)
             } else {

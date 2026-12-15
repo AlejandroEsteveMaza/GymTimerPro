@@ -227,8 +227,23 @@ final class PurchaseManager: ObservableObject {
 
     private func deliver(_ transaction: Transaction, source: StoreKitAccessPolicy.DeliverySource = .listener) async {
         guard Self.proProductIDs.contains(transaction.productID) else { return }
-        let evidence = Self.evidence(for: transaction)
-        let resolved = evidence.revokedOrUpgraded || evidence.validUntil != nil
+        let generation = entitlementGeneration
+        var evidence = Self.evidence(for: transaction)
+        var resolved = evidence.revokedOrUpgraded || evidence.validUntil != nil
+        if !evidence.revokedOrUpgraded, let expiry = evidence.validUntil, expiry <= entitlementTime() {
+            // An expired paid proof cannot grant access. Check this verified
+            // delivery even when the entitlement index has not caught up.
+            switch await Self.verifiedGraceStatus(of: transaction, paid: evidence) {
+            case .grace(let deadline): evidence.graceUntil = deadline
+            case .revoked(let terminal): evidence = terminal
+            case .ended: break
+            case .unresolved: resolved = false
+            }
+            guard generation == entitlementGeneration || evidence.revokedOrUpgraded else {
+                await reconcileEntitlements()
+                return
+            }
+        }
         let freshCheckout = source == .checkout
         guard delivery.begin(evidence) else {
             if freshCheckout, resolved, !evidence.revokedOrUpgraded, !access.grantsAccess(for: evidence),
@@ -245,14 +260,14 @@ final class PurchaseManager: ObservableObject {
 
         // A verified terminal update takes effect before waiting on any read.
         access.invalidate(evidence, now: entitlementTime())
-        if freshCheckout && !evidence.revokedOrUpgraded {
+        if freshCheckout && resolved && !evidence.revokedOrUpgraded {
             access.applyVerifiedDelivery(evidence, source: source, now: entitlementTime())
         }
         publishAccess()
         if resolved { updatesToReconcile.append((evidence, freshCheckout)) }
         await reconcileEntitlements()
         let needsGrant = !evidence.revokedOrUpgraded
-            && (!resolved || (evidence.validUntil.map { $0 > entitlementTime() } ?? false))
+            && (!resolved || (evidence.verifiedDeadline.map { $0 > entitlementTime() } ?? false))
         if needsGrant, !access.grantsAccess(for: evidence) {
             delivery.leaveUnfinished(evidence)
             return
@@ -318,6 +333,28 @@ final class PurchaseManager: ObservableObject {
         )
     }
 
+    private enum GraceStatus {
+        case grace(Date)
+        case ended
+        case revoked(StoreKitAccessPolicy.Evidence)
+        case unresolved
+    }
+
+    private static func verifiedGraceStatus(
+        of transaction: Transaction, paid: StoreKitAccessPolicy.Evidence
+    ) async -> GraceStatus {
+        guard let status = await transaction.subscriptionStatus,
+              case .verified(let latest) = status.transaction, latest.id == paid.id,
+              latest.productID == paid.productID, latest.signedDate >= paid.signedAt else { return .unresolved }
+        let latestEvidence = evidence(for: latest)
+        if latestEvidence.revokedOrUpgraded { return .revoked(latestEvidence) }
+        guard case .verified(let renewal) = status.renewalInfo else { return .unresolved }
+        if status.state == .inGracePeriod, let grace = renewal.gracePeriodExpirationDate { return .grace(grace) }
+        if (status.state == .expired || status.state == .inBillingRetryPeriod),
+           renewal.gracePeriodExpirationDate == nil { return .ended }
+        return .unresolved
+    }
+
     private func scheduleGraceReads(_ transactions: [UInt64: Transaction], now: Date) {
         for (id, read) in graceReads where transactions[id].map(Self.evidence(for:)) != read.evidence {
             read.task.cancel()
@@ -329,39 +366,23 @@ final class PurchaseManager: ObservableObject {
             guard graceReads[paid.id] == nil, access.shouldReadGrace(for: paid, now: now),
                   let expiry = paid.validUntil else { continue }
             let task = Task { [weak self] in
-                let status = await transaction.subscriptionStatus
+                let status = await Self.verifiedGraceStatus(of: transaction, paid: paid)
                 guard let self, !Task.isCancelled, self.entitlementGeneration == generation else { return }
                 self.graceReads[paid.id] = nil
                 let now = self.entitlementTime()
-                if let status, case .verified(let latest) = status.transaction,
-                   latest.id == paid.id, latest.productID == paid.productID, latest.signedDate >= paid.signedAt {
-                    let evidence = Self.evidence(for: latest)
-                    if evidence.revokedOrUpgraded {
-                        self.access.applyVerifiedRevocation(evidence, now: now)
-                        self.publishAccess()
-                        return
-                    }
-                    if case .verified(let renewal) = status.renewalInfo {
-                        if status.state == .inGracePeriod, let grace = renewal.gracePeriodExpirationDate {
-                            if grace > now {
-                                self.access.applyVerifiedGrace(for: paid, until: grace, now: now)
-                            } else {
-                                self.access.applyVerifiedGraceEnd(for: paid, now: now)
-                            }
-                            self.publishAccess()
-                            return
-                        }
-                        if (status.state == .expired || status.state == .inBillingRetryPeriod),
-                           renewal.gracePeriodExpirationDate == nil {
-                            self.access.applyVerifiedGraceEnd(for: paid, now: now)
-                            self.publishAccess()
-                            return
-                        }
+                switch status {
+                case .revoked(let terminal):
+                    self.access.applyVerifiedRevocation(terminal, now: now)
+                case .grace(let grace) where grace > now:
+                    self.access.applyVerifiedGrace(for: paid, until: grace, now: now)
+                case .grace, .ended:
+                    self.access.applyVerifiedGraceEnd(for: paid, now: now)
+                case .unresolved:
+                    if expiry <= now {
+                        self.logger.notice("Verified subscription grace status is unresolved after paid expiry.")
                     }
                 }
-                if expiry <= now {
-                    self.logger.notice("Verified subscription grace status is unresolved after paid expiry.")
-                }
+                self.publishAccess()
             }
             graceReads[paid.id] = (paid, task)
         }
