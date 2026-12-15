@@ -18,6 +18,7 @@ Forecast: roughly 700 authored lines across two independently reviewable StoreKi
 - S12 — “Si existe un dispositivo y una cuenta Sandbox autorizados, ejecuta el procedimiento documentado, incluyendo compra mensual y anual, prueba elegible, cancelación, restauración, renovación, caducidad y canje externo. Identifica los requisitos que necesiten intervención manual o autorización adicional.”
 - S13 — “Autorizar exclusivamente la corrección de los dos bloqueos pendientes de `fa6e919`: procesar los vencimientos y las revocaciones verificadas sin esperar a la consulta del periodo de gracia.”
 - S14 — “Añade las dos regresiones correspondientes, aplica una única corrección acotada, ejecuta las pruebas existentes y Release, y valida técnicamente ese cambio.” “Si aparecen nuevos bloqueos críticos, informa de ellos antes de iniciar otra ronda de modificaciones.”
+- S15 — “Corrige exclusivamente el nuevo bloqueo reproducido en `937fb5c`, por el que una versión antigua del inventario impide reconocer la gracia válida y firmada de una versión más reciente de la transacción.”
 
 ## Tasks
 
@@ -27,6 +28,7 @@ Forecast: roughly 700 authored lines across two independently reviewable StoreKi
 - T4 — S3–S4, S7–S11 — inline correction to the shared entitlement flow and deterministic tests; `193b117`, `fa6e919`; partial, native validation rejected the bounded correction. Risk: items 2/4 (paid-access decisions and asynchronous ordering).
 - T5 — S4–S6, S10–S12 — final local QA, independent verification, diagnostic/report readback and authorized Sandbox only; partial, final local checkout passed for both SKUs but critical checks remain.
 - T6 — S13–S14 — inline, one StoreKit delivery correction and two regressions; partial: both requested defects verified, new critical regression reported before further edits. Risk: items 2/4 (paid access and asynchronous ordering).
+- T7 — S14–S15 — inline, same-ID signed-version grace guard only; implemented and verified by directed checks, with real Sandbox proof outstanding. Risk: item 2 (paid access).
 
 ## Log
 
@@ -462,3 +464,35 @@ No hagas push, integración, subida ni publicación. Mantén intacta la revisió
 - **UI checkout:** monthly checkout passed in both monthly cases. Annual checkout with verified preflight stopped at the starting Free assertion; the eligible case stopped before terms were shown; the no-preflight variant skipped before tapping when the price sentinel was absent. Annual checkout therefore remains unverified on this commit, despite its earlier pass in L16.
 - **Other runtime checks:** approval after pending, simulated decline and catalog retry passed. Cancellation did not show its expected message, pending recovery stopped before checkout at the Free assertion, and Restore did not reach Settings. These observations do not establish production root causes. Direct `.xcode` renewal, expiration and revocation passed; injected evidence is not Apple Sandbox or a live checkout.
 - **Sandbox decision: not ready.** Resolve and independently recheck the same-ID signed-grace blocker in L19 before asking the operator to test a release candidate. Then follow runbook steps 1–6: use a development-signed install on a dedicated iPhone with local StoreKit configuration set to `None`, sign in with authorized Sandbox testers, and verify both SKUs, trial eligibility, cancellation, restore, renewal, expiry/revocation and verified grace. External redemption additionally requires an authorized Sandbox-only path. Do not edit the existing 1.3.2 submission, generate production codes, or publish from this task.
+
+### L21 — User authorization for the signed-version fix
+
+Corrige exclusivamente el nuevo bloqueo reproducido en `937fb5c`, por el que una versión antigua del inventario impide reconocer la gracia válida y firmada de una versión más reciente de la transacción.
+
+Utiliza la prueba que ya reproduce el fallo y aplica la corrección mínima necesaria.
+
+Ejecuta las pruebas existentes, Release y la validación técnica dirigida.
+
+No amplíes el alcance, no realices nuevas auditorías generales ni refactorizaciones.
+
+Si aparece otro bloqueo, informa antes de modificar nada más.
+
+Actualiza el informe y guarda los cambios en un commit local.
+
+El objetivo es poder pasar a Apple Sandbox y cerrar esta tarea.
+
+Mantén todas las restricciones anteriores, incluida la revisión de la versión 1.3.2.
+
+### L22 — Same-ID signed-version correction
+
+- Baseline `937fb5c`: the previously recorded independent Swift probe failed **1/15**, and the retained regression failed **1/63**. Same ID `501`: the inventory retained signed `180` / paid expiry `400`; the delivery had signed `250` / paid expiry `295`; verified grace was through `310`. At `300`, the old condition returned `unknown` with no deadline.
+- The change is limited to the access policy. A current inventory row for the same product and ID with a strictly older signed date no longer blocks the verified grace delivery. That delivery uses the existing bridge capped by the earlier of the verified grace end and 30 seconds. Another older snapshot does not discard that cap; a matching inventory version can end the bridge. The signed-date high-water mark, revocation guard and clock gate remain unchanged.
+- After correction, the recorded probe passed **15/15**, including access through `310` and no revival of older paid access at expiry. Production-policy access checks passed **64/64**, pricing **22/22**, production limiter, 15 locale lint checks and iOS policy/manager typecheck. `PurchaseManager.swift` and all protected catalog, pricing, project/version, locale, ASO and quota files matched the baseline. Independent directed verification, unsigned Release and the existing StoreKit audit run separately.
+- Directed independent verification found no new blocker. Its separate long-grace probe went from **8/14 to 14/14**: repeated old rows did not move the original cutoff at `330`; matching inventory confirmed the newer version through the verified `500` deadline; revocation, stale signed results and wrong-product inventory did not grant access. The parent matched the tested source byte-for-byte and reran the probe (**14/14**). This is deterministic policy evidence, not a real StoreKit grace scenario.
+
+### L23 — Final-source Xcode checks and Sandbox handoff
+
+- The unsigned generic-device Release command completed with **exit 0** (`BUILD SUCCEEDED`). The unchanged `LocalStoreKitAudit` harness ran on a fresh iOS 27.1 simulator, using candidate policy bytes and the unchanged manager. The scratch-only price sentinel was the only fixture change. `LocalStoreKitAudit` exited **65: 7 passed, 4 failed, 1 skipped**.
+- **Passed on this source:** monthly and annual checkout with a verified local preflight, ineligible monthly checkout, catalog retry, payment denial and pending recovery. Direct `.xcode` renewal, expiry and refund also passed; that test injects verified transactions and does not prove signed grace during same-ID inventory lag.
+- **Not established on this source:** eligible annual trial terms, cancellation and pending approval (initial Free badge not found), and Restore (Settings not reached). Annual without preflight skipped before tapping when the sentinel was absent. The observed failures are not attributed to this narrow patch without causal evidence.
+- The same-ID blocker is closed in deterministic and independently directed checks. This candidate may enter **Apple Sandbox validation**, not distribution. Use the existing manual runbook with a dedicated iPhone and authorized Sandbox tester; explicitly exercise verified grace and post-grace expiry, along with checkout, trial eligibility, cancellation, restore, renewal/revocation and the previously documented Sandbox-only redemption path. No Apple account or submission was accessed by this work.

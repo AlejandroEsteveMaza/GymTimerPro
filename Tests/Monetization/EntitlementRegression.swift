@@ -214,6 +214,22 @@ struct EntitlementRegression {
         check(shortGrace.isPro && shortGrace.nextDeadline == date(210),
               "a listener grace bridge cannot outlive the verified grace deadline")
 
+        let indexedOlder = transaction(501, signed: 180, expires: 400)
+        let newerExpired = transaction(501, signed: 250, expires: 295)
+        let lagged = Policy.Snapshot(evidence: [indexedOlder], complete: true)
+        var versionLag = Policy()
+        versionLag.reconcile(lagged, now: date(300))
+        let acceptedExpiry = versionLag.observeVerifiedPaidExpiry(newerExpired, now: date(300))
+        check(acceptedExpiry && !versionLag.isPro, "newer signed expiry supersedes indexed paid access")
+        versionLag.applyVerifiedGrace(for: newerExpired, until: date(310), now: date(300), delivery: .listener)
+        check(versionLag.isPro && versionLag.nextDeadline == date(310),
+              "older indexed version must not suppress the latest signed grace")
+        versionLag.reconcile(lagged, now: date(305))
+        check(versionLag.isPro && versionLag.nextDeadline == date(310),
+              "another stale snapshot preserves only the existing grace bridge")
+        versionLag.reconcile(lagged, now: date(310))
+        check(!versionLag.isPro, "older indexed paid evidence cannot revive access after signed grace expires")
+
         var retry = Policy.ReadRetry()
         check(retry.takeDelay() == 2 && retry.takeDelay() == 5 && retry.takeDelay() == 10 && retry.takeDelay() == nil,
               "unknown reads retry without indefinite polling")

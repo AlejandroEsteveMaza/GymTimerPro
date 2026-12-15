@@ -92,9 +92,14 @@ struct StoreKitAccessPolicy {
         guard latestSignedDates[paid.id] == paid.signedAt,
               !invalidatedIDs.contains(paid.id), let expiry = paid.validUntil,
               until > max(expiry, now) else { return }
-        if currentInventory[paid.id] != paid {
+        let indexed = currentInventory[paid.id]
+        if indexed != paid {
+            let indexedVersionLags = indexed.map {
+                $0.productID == paid.productID && $0.signedAt < paid.signedAt
+            } ?? false
             guard let delivery, !requiresFreshRead || delivery == .checkout,
-                  !observedInSnapshot.contains(paid.id), propagationDeadlines[paid.id] == nil else { return }
+                  indexedVersionLags || !observedInSnapshot.contains(paid.id),
+                  propagationDeadlines[paid.id] == nil else { return }
             propagationDeadlines[paid.id] = min(until, now.addingTimeInterval(30))
         }
         var evidence = paid
@@ -192,7 +197,11 @@ struct StoreKitAccessPolicy {
                     currentInventory[item.id] = item
                 }
                 observedInSnapshot.insert(item.id)
-                propagationDeadlines[item.id] = nil
+                // An older paid row cannot end the indexing bridge for newer signed grace.
+                let hasNewerGrace = grants[item.id].map {
+                    $0.evidence.graceUntil != nil && $0.evidence.signedAt > item.signedAt
+                } ?? false
+                if !hasNewerGrace { propagationDeadlines[item.id] = nil }
             }
             noGrace = noGrace.filter { currentInventory[$0.key] == $0.value }
         }
